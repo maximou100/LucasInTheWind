@@ -1,0 +1,485 @@
+{
+ "_note": "Facts only (name + coordinates) for seeding. No descriptions; guide text is written by us later (ADR-002). Coordinates unverified on the ground.",
+ "spots": [
+  {
+   "id": "spray-lakes-reservoir",
+   "name": "Spray Lakes Reservoir",
+   "lat": 50.9117,
+   "lon": -115.3394
+  },
+  {
+   "id": "upper-kananaskis-lake",
+   "name": "Upper Kananaskis Lake",
+   "lat": 50.6181,
+   "lon": -115.1542
+  },
+  {
+   "id": "barrier-lake",
+   "name": "Barrier Lake",
+   "lat": 51.0172,
+   "lon": -115.0786
+  },
+  {
+   "id": "ghost-lake-ghost-reservoir",
+   "name": "Ghost Lake (Ghost Reservoir)",
+   "lat": 51.205,
+   "lon": -114.77
+  },
+  {
+   "id": "lake-minnewanka",
+   "name": "Lake Minnewanka",
+   "lat": 51.2581,
+   "lon": -115.3731
+  },
+  {
+   "id": "bow-lake-and-bow-glacier-flats",
+   "name": "Bow Lake and Bow Glacier flats",
+   "lat": 51.6644,
+   "lon": -116.4486
+  },
+  {
+   "id": "peyto-lake-bow-summit-meadows",
+   "name": "Peyto Lake & Bow Summit meadows",
+   "lat": 51.725,
+   "lon": -116.5222
+  },
+  {
+   "id": "helen-lake-dolomite-pass-katherine-lake",
+   "name": "Helen Lake \u2013 Dolomite Pass \u2013 Katherine Lake",
+   "lat": 51.6861,
+   "lon": -116.4133
+  },
+  {
+   "id": "molar-meadows-molar-pass-north-molar-pass",
+   "name": "Molar Meadows (Molar Pass \u2013 North Molar Pass)",
+   "lat": 51.6425,
+   "lon": -116.2583
+  },
+  {
+   "id": "hector-lake",
+   "name": "Hector Lake",
+   "lat": 51.5856,
+   "lon": -116.3597
+  },
+  {
+   "id": "sunshine-meadows-rock-isle-quartz-hill-howard-douglas-citadel-pass",
+   "name": "Sunshine Meadows (Rock Isle \u2013 Quartz Hill \u2013 Howard Douglas \u2013 Citadel Pass)",
+   "lat": 51.04,
+   "lon": -115.755
+  },
+  {
+   "id": "glacier-lake-banff",
+   "name": "Glacier Lake (Banff)",
+   "lat": 51.9206,
+   "lon": -116.8589
+  },
+  {
+   "id": "howse-river-north-saskatchewan-flats-saskatchewan-crossing",
+   "name": "Howse River / North Saskatchewan flats (Saskatchewan Crossing)",
+   "lat": 51.9581,
+   "lon": -116.7506
+  },
+  {
+   "id": "nigel-pass-upper-nigel-creek",
+   "name": "Nigel Pass & upper Nigel Creek",
+   "lat": 52.2442,
+   "lon": -117.1083
+  },
+  {
+   "id": "lake-windermere-invermere",
+   "name": "Lake Windermere (Invermere)",
+   "lat": 50.45,
+   "lon": -115.9889
+  },
+  {
+   "id": "plateau-mountain",
+   "name": "Plateau Mountain",
+   "lat": 50.2072,
+   "lon": -114.5206
+  },
+  {
+   "id": "abraham-lake-david-thompson-corridor",
+   "name": "Abraham Lake (David Thompson corridor)",
+   "lat": 52.2236,
+   "lon": -116.4272
+  },
+  {
+   "id": "skoki-baker-lake-deception-pass",
+   "name": "Skoki \u2013 Baker Lake & Deception Pass",
+   "lat": 51.4911,
+   "lon": -116.0406
+  },
+  {
+   "id": "skoki-red-deer-lakes-upper-red-deer-valley",
+   "name": "Skoki \u2013 Red Deer Lakes & upper Red Deer valley",
+   "lat": 51.5408,
+   "lon": -116.0342
+  },
+  {
+   "id": "lake-o-hara-opabin-plateau",
+   "name": "Lake O'Hara \u2013 Opabin Plateau",
+   "lat": 51.3408,
+   "lon": -116.3114
+  },
+  {
+   "id": "yoho-glacier-wapta-north-west-lobe-guy-hut",
+   "name": "Yoho Glacier & Wapta north\u2013west lobe (Guy Hut)",
+   "lat": 51.5997,
+   "lon": -116.5511
+  },
+  {
+   "id": "waputik-icefield-balfour-daly-glaciers",
+   "name": "Waputik Icefield \u2013 Balfour & Daly glaciers",
+   "lat": 51.5647,
+   "lon": -116.4325
+  },
+  {
+   "id": "saskatchewan-glacier-to-the-columbia-icefield-castleguard-andromeda-col",
+   "name": "Saskatchewan Glacier to the Columbia Icefield (Castleguard\u2013Andromeda col)",
+   "lat": 52.1494,
+   "lon": -117.1744
+  },
+  {
+   "id": "castleguard-meadows",
+   "name": "Castleguard Meadows",
+   "lat": 52.1175,
+   "lon": -117.1931
+  },
+  {
+   "id": "columbia-icefield-plateau-snow-dome-castleguard-columbia-circuit",
+   "name": "Columbia Icefield plateau \u2013 Snow Dome / Castleguard / Columbia circuit",
+   "lat": 52.1583,
+   "lon": -117.3167
+  },
+  {
+   "id": "full-wapta-waputik-traverse-by-kite-peyto-bow-balfour-scott-duncan-sherbrooke",
+   "name": "Full Wapta\u2013Waputik traverse by kite (Peyto \u2192 Bow \u2192 Balfour \u2192 Scott Duncan \u2192 Sherbrooke)",
+   "lat": 51.6394,
+   "lon": -116.5264
+  },
+  {
+   "id": "bow-yoho-traverse-by-kite-wapta-yoho-des-poilus-glaciers",
+   "name": "Bow\u2013Yoho traverse by kite (Wapta \u2192 Yoho \u2192 Des Poilus glaciers)",
+   "lat": 51.5667,
+   "lon": -116.5833
+  },
+  {
+   "id": "mount-hector-hector-glacier-plateau",
+   "name": "Mount Hector \u2013 Hector Glacier plateau",
+   "lat": 51.59,
+   "lon": -116.26
+  },
+  {
+   "id": "french-haig-robertson-traverse-haig-glacier",
+   "name": "French \u2013 Haig \u2013 Robertson traverse (Haig Glacier)",
+   "lat": 50.7067,
+   "lon": -115.2958
+  },
+  {
+   "id": "sunshine-mount-assiniboine-traverse-citadel-pass-golden-valley",
+   "name": "Sunshine \u2192 Mount Assiniboine traverse (Citadel Pass, Golden Valley)",
+   "lat": 50.9833,
+   "lon": -115.6833
+  },
+  {
+   "id": "molar-fish-lakes-pipestone-highland-kite-traverse",
+   "name": "Molar \u2013 Fish Lakes \u2013 Pipestone highland kite traverse",
+   "lat": 51.6564,
+   "lon": -116.225
+  },
+  {
+   "id": "lyell-icefield",
+   "name": "Lyell Icefield",
+   "lat": 51.9339,
+   "lon": -117.0514
+  },
+  {
+   "id": "freshfield-icefield",
+   "name": "Freshfield Icefield",
+   "lat": 51.7389,
+   "lon": -116.8872
+  },
+  {
+   "id": "great-divide-icefields-traverse-wapta-freshfield-mons-lyell-columbia",
+   "name": "Great Divide icefields traverse (Wapta \u2192 Freshfield \u2192 Mons \u2192 Lyell \u2192 Columbia)",
+   "lat": 51.8667,
+   "lon": -116.9833
+  },
+  {
+   "id": "clemenceau-chaba-icefields",
+   "name": "Clemenceau & Chaba icefields",
+   "lat": 52.1833,
+   "lon": -117.8
+  },
+  {
+   "id": "quartz-creek-alpine-golden-snowmobile-club-zone",
+   "name": "Quartz Creek alpine (Golden Snowmobile Club zone)",
+   "lat": 51.405,
+   "lon": -117.265
+  },
+  {
+   "id": "silent-pass-alpine-mcmurdo-creek-purcells",
+   "name": "Silent Pass alpine (McMurdo Creek, Purcells)",
+   "lat": 51.03,
+   "lon": -117.15
+  },
+  {
+   "id": "kinbasket-lake-bush-arm-columbia-reach-drawdown-flats",
+   "name": "Kinbasket Lake \u2013 Bush Arm & Columbia Reach drawdown flats",
+   "lat": 51.7739,
+   "lon": -117.4383
+  },
+  {
+   "id": "columbia-lake-fairmont-canal-flats",
+   "name": "Columbia Lake (Fairmont \u2013 Canal Flats)",
+   "lat": 50.2264,
+   "lon": -115.8514
+  },
+  {
+   "id": "columbia-wetlands-brisco-spillimacheen-reach",
+   "name": "Columbia Wetlands (Brisco \u2013 Spillimacheen reach)",
+   "lat": 50.85,
+   "lon": -116.31
+  },
+  {
+   "id": "kicking-horse-river-flats-below-field-emerald-lake-yoho",
+   "name": "Kicking Horse River flats below Field & Emerald Lake (Yoho)",
+   "lat": 51.38,
+   "lon": -116.545
+  },
+  {
+   "id": "frisby-ridge",
+   "name": "Frisby Ridge",
+   "lat": 51.17,
+   "lon": -118.285
+  },
+  {
+   "id": "boulder-mountain-alpine-revelstoke-sled-area",
+   "name": "Boulder Mountain alpine (Revelstoke sled area)",
+   "lat": 51.0565,
+   "lon": -118.4239
+  },
+  {
+   "id": "eagle-pass-mountain-alpine-eagle-pass-sled-area",
+   "name": "Eagle Pass Mountain alpine (Eagle Pass sled area)",
+   "lat": 51.0762,
+   "lon": -118.526
+  },
+  {
+   "id": "owlhead-mount-mara-plateau-north-hunters-range",
+   "name": "Owlhead \u2013 Mount Mara plateau (north Hunters Range)",
+   "lat": 50.7691,
+   "lon": -118.8347
+  },
+  {
+   "id": "queest-mountain-meadows",
+   "name": "Queest Mountain meadows",
+   "lat": 51.0112,
+   "lon": -118.8448
+  },
+  {
+   "id": "keystone-standard-basin-plateau",
+   "name": "Keystone \u2013 Standard Basin plateau",
+   "lat": 51.432,
+   "lon": -118.3013
+  },
+  {
+   "id": "caribou-basin-hwy-23-north",
+   "name": "Caribou Basin (Hwy 23 north)",
+   "lat": 51.5498,
+   "lon": -118.4518
+  },
+  {
+   "id": "illecillewaet-n-v-rogers-pass",
+   "name": "Illecillewaet N\u00e9v\u00e9 (Rogers Pass)",
+   "lat": 51.2199,
+   "lon": -117.4206
+  },
+  {
+   "id": "revelstoke-reach-flats-upper-arrow-drawdown-south-of-the-airport",
+   "name": "Revelstoke Reach flats (Upper Arrow drawdown, south of the airport)",
+   "lat": 50.93,
+   "lon": -118.17
+  },
+  {
+   "id": "jasper-lake-talbot-lake-lower-athabasca-valley",
+   "name": "Jasper Lake & Talbot Lake (lower Athabasca valley)",
+   "lat": 53.1031,
+   "lon": -118.02
+  },
+  {
+   "id": "maligne-lake-north-basin-to-samson-narrows",
+   "name": "Maligne Lake (north basin to Samson Narrows)",
+   "lat": 52.6643,
+   "lon": -117.5337
+  },
+  {
+   "id": "medicine-lake",
+   "name": "Medicine Lake",
+   "lat": 52.8575,
+   "lon": -117.7597
+  },
+  {
+   "id": "bald-hills-above-maligne-lake",
+   "name": "Bald Hills (above Maligne Lake)",
+   "lat": 52.7033,
+   "lon": -117.6939
+  },
+  {
+   "id": "skyline-little-shovel-pass-snowbowl-big-shovel-pass",
+   "name": "Skyline \u2013 Little Shovel Pass, Snowbowl & Big Shovel Pass",
+   "lat": 52.7608,
+   "lon": -117.805
+  },
+  {
+   "id": "wilcox-pass",
+   "name": "Wilcox Pass",
+   "lat": 52.2636,
+   "lon": -117.2456
+  },
+  {
+   "id": "moose-lake-yellowhead-lake-mount-robson-pp",
+   "name": "Moose Lake & Yellowhead Lake (Mount Robson PP)",
+   "lat": 52.9569,
+   "lon": -118.9203
+  },
+  {
+   "id": "berg-lake-robson-pass-robson-glacier",
+   "name": "Berg Lake & Robson Pass (Robson Glacier)",
+   "lat": 53.15,
+   "lon": -119.1167
+  },
+  {
+   "id": "kinbasket-lake-canoe-reach-north-end-valemount",
+   "name": "Kinbasket Lake \u2013 Canoe Reach north end (Valemount)",
+   "lat": 52.7806,
+   "lon": -119.1719
+  },
+  {
+   "id": "crowsnest-lake-island-lake-crowsnest-pass-gap",
+   "name": "Crowsnest Lake & Island Lake (Crowsnest Pass gap)",
+   "lat": 49.6328,
+   "lon": -114.6378
+  },
+  {
+   "id": "oldman-river-reservoir-pincher-creek-cowley",
+   "name": "Oldman River Reservoir (Pincher Creek / Cowley)",
+   "lat": 49.6,
+   "lon": -114.0
+  },
+  {
+   "id": "chain-lakes-reservoir",
+   "name": "Chain Lakes Reservoir",
+   "lat": 50.2464,
+   "lon": -114.2094
+  },
+  {
+   "id": "lake-koocanusa-kikomun-waldo-reach",
+   "name": "Lake Koocanusa (Kikomun \u2013 Waldo reach)",
+   "lat": 49.2181,
+   "lon": -115.2458
+  },
+  {
+   "id": "moyie-lake",
+   "name": "Moyie Lake",
+   "lat": 49.3197,
+   "lon": -115.8325
+  },
+  {
+   "id": "koko-claims-alpine-basins-crossing-creek-smith-basin-elkford",
+   "name": "Koko Claims alpine basins (Crossing Creek / Smith Basin, Elkford)",
+   "lat": 50.085,
+   "lon": -115.135
+  },
+  {
+   "id": "corbin-tent-mountain-flathead-pass-bc-ab-divide",
+   "name": "Corbin \u2013 Tent Mountain \u2013 Flathead Pass (BC/AB divide)",
+   "lat": 49.4433,
+   "lon": -114.655
+  },
+  {
+   "id": "elk-lakes-p-tain-basin-elk-lakes-cabin",
+   "name": "Elk Lakes & P\u00e9tain basin (Elk Lakes Cabin)",
+   "lat": 50.5506,
+   "lon": -115.0889
+  },
+  {
+   "id": "bald-mountain-plateau-glacier-np-purcell-mountain-lodge",
+   "name": "Bald Mountain plateau (Glacier NP / Purcell Mountain Lodge)",
+   "lat": 51.2747,
+   "lon": -117.3242
+  },
+  {
+   "id": "mount-griffin-plateau-wap-lake-sled-area",
+   "name": "Mount Griffin plateau (Wap Lake sled area)",
+   "lat": 50.92,
+   "lon": -118.66
+  },
+  {
+   "id": "br-l-lake-athabasca-river-east-of-jasper-np",
+   "name": "Br\u00fbl\u00e9 Lake (Athabasca River, east of Jasper NP)",
+   "lat": 53.285,
+   "lon": -117.86
+  },
+  {
+   "id": "patricia-pyramid-lakes-pyramid-bench",
+   "name": "Patricia & Pyramid lakes (Pyramid Bench)",
+   "lat": 52.9051,
+   "lon": -118.0986
+  },
+  {
+   "id": "cardinal-divide-whitehorse-wildland-pp-cadomin",
+   "name": "Cardinal Divide (Whitehorse Wildland PP, Cadomin)",
+   "lat": 52.897,
+   "lon": -117.249
+  },
+  {
+   "id": "coal-creek-plateau-rolling-hills-leach-ridge",
+   "name": "Coal Creek plateau \u2013 Rolling Hills & Leach Ridge",
+   "lat": 49.44,
+   "lon": -114.89
+  },
+  {
+   "id": "mount-ingersoll-plateau-arrow-lakes-ridge-riders-ingersoll-area",
+   "name": "Mount Ingersoll plateau (Arrow Lakes Ridge Riders 'Ingersoll' area)",
+   "lat": 50.03,
+   "lon": -117.983
+  },
+  {
+   "id": "meadow-mountain-north-of-kaslo-above-meadow-creek",
+   "name": "Meadow Mountain (north of Kaslo, above Meadow Creek)",
+   "lat": 50.242,
+   "lon": -117.072
+  },
+  {
+   "id": "siwash-mountain-steed-hut-alpine-bonnington-range",
+   "name": "Siwash Mountain / Steed Hut alpine (Bonnington Range)",
+   "lat": 49.36,
+   "lon": -117.46
+  },
+  {
+   "id": "mount-jardine-alpine-twelve-mile-blue-ridge-sled-areas-hwy-31a",
+   "name": "Mount Jardine alpine (Twelve Mile / Blue Ridge sled areas, Hwy 31A)",
+   "lat": 50.038,
+   "lon": -117.04
+  },
+  {
+   "id": "ladybird-mountain-plateau-norns-range",
+   "name": "Ladybird Mountain plateau / Norns Range",
+   "lat": 49.405,
+   "lon": -117.815
+  },
+  {
+   "id": "harlow-subalpine-arrow-lakes-ridge-riders-near-nakusp",
+   "name": "Harlow subalpine (Arrow Lakes Ridge Riders, near Nakusp)",
+   "lat": 50.26,
+   "lon": -117.595
+  },
+  {
+   "id": "summit-lake-hwy-6-new-denver-nakusp",
+   "name": "Summit Lake (Hwy 6, New Denver\u2013Nakusp)",
+   "lat": 50.155,
+   "lon": -117.64
+  }
+ ]
+}

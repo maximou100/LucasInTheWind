@@ -1,0 +1,4794 @@
+{
+ "constants": {
+  "R_EARTH": 6378137.0,
+  "flat_slope": 3.0,
+  "idw_k": 4,
+  "idw_power": 2,
+  "kite_max_off_upslope": 60.0,
+  "kite_max_slope": 30.0,
+  "kite_max_speed": 10.0,
+  "kite_min_slope": 5.0,
+  "kite_min_speed": 4.0,
+  "zoom": 12
+ },
+ "coverage_census": {
+  "flat": 16,
+  "kite_false_sloped": 93,
+  "kite_true": 19,
+  "real_wind_kite_true": 0,
+  "up_negative": 52,
+  "up_positive": 52
+ },
+ "facts": {
+  "agreement": [
+   {
+    "expected": "high",
+    "name": "two models agree, light spread",
+    "speeds": [
+     6.0,
+     5.0
+    ],
+    "ups": [
+     3.0,
+     2.5
+    ]
+   },
+   {
+    "expected": "n/a",
+    "name": "one model only",
+    "speeds": [
+     6.0,
+     null
+    ],
+    "ups": [
+     3.0,
+     null
+    ]
+   },
+   {
+    "expected": "n/a",
+    "name": "no data",
+    "speeds": [
+     null,
+     null
+    ],
+    "ups": [
+     null,
+     null
+    ]
+   },
+   {
+    "expected": "low",
+    "name": "opposite signs",
+    "speeds": [
+     6.0,
+     5.0
+    ],
+    "ups": [
+     3.0,
+     -2.0
+    ]
+   },
+   {
+    "expected": "high",
+    "name": "opposite signs but one is light (<1)",
+    "speeds": [
+     6.0,
+     5.0
+    ],
+    "ups": [
+     3.0,
+     -0.5
+    ]
+   },
+   {
+    "expected": "high",
+    "name": "all light",
+    "speeds": [
+     1.0,
+     1.5,
+     0.8
+    ],
+    "ups": [
+     0.4,
+     -0.6,
+     0.2
+    ]
+   },
+   {
+    "expected": "medium",
+    "name": "spread 4.5 \u2192 medium",
+    "speeds": [
+     5.0,
+     9.5
+    ],
+    "ups": [
+     3.0,
+     4.0
+    ]
+   },
+   {
+    "expected": "low",
+    "name": "spread 7 \u2192 low",
+    "speeds": [
+     5.0,
+     12.0
+    ],
+    "ups": [
+     3.0,
+     4.0
+    ]
+   }
+  ],
+  "all_agree": [
+   {
+    "expected": [
+     true,
+     false,
+     null,
+     null
+    ],
+    "per_model_flags": [
+     [
+      true,
+      true,
+      null,
+      false
+     ],
+     [
+      true,
+      false,
+      null,
+      null
+     ],
+     [
+      true,
+      true,
+      true,
+      null
+     ]
+    ]
+   }
+  ],
+  "windows": [
+   {
+    "expected": [],
+    "flags": [
+     false,
+     true,
+     false,
+     false
+    ],
+    "min_hours": 2,
+    "name": "single-hour blip is not a window"
+   },
+   {
+    "expected": [
+     [
+      1,
+      2
+     ]
+    ],
+    "flags": [
+     false,
+     true,
+     true,
+     false
+    ],
+    "min_hours": 2,
+    "name": "two hours make a window"
+   },
+   {
+    "expected": [
+     [
+      0,
+      1
+     ],
+     [
+      3,
+      5
+     ]
+    ],
+    "flags": [
+     true,
+     true,
+     false,
+     true,
+     true,
+     true
+    ],
+    "min_hours": 2,
+    "name": "gap of one hour splits"
+   },
+   {
+    "expected": [
+     [
+      0,
+      1
+     ],
+     [
+      3,
+      4
+     ]
+    ],
+    "flags": [
+     true,
+     true,
+     null,
+     true,
+     true
+    ],
+    "min_hours": 2,
+    "name": "no data breaks a window"
+   },
+   {
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "flags": [
+     false,
+     true,
+     true,
+     true
+    ],
+    "min_hours": 2,
+    "name": "window at the end"
+   }
+  ]
+ },
+ "generated_by": "tools/reference_slopewind.py",
+ "samples": [
+  {
+   "lat": 51.674,
+   "lon": -116.464,
+   "name": "Bow Lake",
+   "terrain": {
+    "aspect_deg": null,
+    "down_e": 0.0,
+    "down_n": 0.0,
+    "elevation_m": 1958.0,
+    "metres_per_px": 23.700673525662378,
+    "pixel": [
+     185062,
+     347897
+    ],
+    "slope_deg": 0.0
+   },
+   "wind": [
+    {
+     "hour_index": 0,
+     "model": "hrdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 1.6245590840840578,
+      "u": 0.36879084093528236,
+      "up": 0.0,
+      "v": 1.582145863478548
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "hrdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 1.700165794766659,
+      "u": -0.7926511050962516,
+      "up": 0.0,
+      "v": 1.5040837593978058
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "hrdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 2.1076860824358223,
+      "u": -0.9090461659539228,
+      "up": 0.0,
+      "v": 1.901571899839219
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "hrdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 1.717565171000247,
+      "u": 1.6499551857692565,
+      "up": 0.0,
+      "v": 0.4771561605871252
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "hrdps",
+     "result": null,
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "rdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 3.049016079645955,
+      "u": 2.3446211814691678,
+      "up": 0.0,
+      "v": 1.949166634576355
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "rdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 3.177608480280664,
+      "u": 1.576465198908587,
+      "up": 0.0,
+      "v": 2.758976826756923
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "rdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 3.2645621729105234,
+      "u": 0.8198857942353249,
+      "up": 0.0,
+      "v": 3.1599293449710846
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "rdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 2.682320521246361,
+      "u": 2.2440273974630927,
+      "up": 0.0,
+      "v": 1.469416352887897
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "rdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 1.3179509629358417,
+      "u": 1.3134768714734324,
+      "up": 0.0,
+      "v": -0.10850460270364908
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "gdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 1.99745607443766,
+      "u": 1.5013787885260954,
+      "up": 0.0,
+      "v": 1.3174568314262978
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "gdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 1.89652579546468,
+      "u": 1.0654545580655503,
+      "up": 0.0,
+      "v": 1.5689540074713089
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "gdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 2.049065813941088,
+      "u": 0.9206540816990736,
+      "up": 0.0,
+      "v": 1.8305919184004087
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "gdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 1.5804711920299765,
+      "u": 1.1174725021686924,
+      "up": 0.0,
+      "v": 1.1176512853898108
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "gdps",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 0.8925022955420859,
+      "u": 0.8785255272675955,
+      "up": 0.0,
+      "v": -0.1573316417224655
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "ecmwf",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 2.8392339584279473,
+      "u": 1.0269666399951844,
+      "up": 0.0,
+      "v": 2.646996220440715
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "ecmwf",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 3.867419912137814,
+      "u": 1.792911950770648,
+      "up": 0.0,
+      "v": 3.426719059623045
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "ecmwf",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 3.5826951650993943,
+      "u": 0.4342530664505442,
+      "up": 0.0,
+      "v": 3.5562802083504157
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "ecmwf",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 1.6959136783424233,
+      "u": 1.3528889332325296,
+      "up": 0.0,
+      "v": 1.022650839106817
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "ecmwf",
+     "result": {
+      "cross": 0.0,
+      "flat": true,
+      "kite_match": false,
+      "off_upslope_deg": null,
+      "speed": 0.9453033719928958,
+      "u": 0.9452624062848577,
+      "up": 0.0,
+      "v": -0.008800475311021601
+     },
+     "time_utc": "2026-12-12T04:00"
+    }
+   ]
+  },
+  {
+   "lat": 51.708,
+   "lon": -116.505,
+   "name": "Bow Summit area",
+   "terrain": {
+    "aspect_deg": 13.240519915187178,
+    "down_e": 0.22903933372554727,
+    "down_n": 0.9734171683335759,
+    "elevation_m": 2370.0,
+    "metres_per_px": 23.682850185032148,
+    "pixel": [
+     184942,
+     347737
+    ],
+    "slope_deg": 20.23947947538812
+   },
+   "wind": [
+    {
+     "hour_index": 0,
+     "model": "hrdps",
+     "result": {
+      "cross": -1.1821146419001374,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 153.93004249763675,
+      "speed": 2.6898750396706395,
+      "u": 1.7040960119167163,
+      "up": -2.4162021236743487,
+      "v": 2.081221879380636
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "hrdps",
+     "result": {
+      "cross": 0.4163029849422761,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 164.5591717937933,
+      "speed": 1.5636200929944422,
+      "u": -0.060032356773289657,
+      "up": -1.5071826763680967,
+      "v": 1.5624672512907887
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "hrdps",
+     "result": {
+      "cross": 1.2259735156260274,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 137.4192718175293,
+      "speed": 1.811886145948939,
+      "u": -0.8878139205930342,
+      "up": -1.3341365540548158,
+      "v": 1.5794675838025058
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "hrdps",
+     "result": {
+      "cross": -1.4776470945602969,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 132.93828932726822,
+      "speed": 2.0184014005150646,
+      "u": 1.753285996390326,
+      "up": -1.3749557365743401,
+      "v": 0.9999662136606192
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "hrdps",
+     "result": null,
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "rdps",
+     "result": {
+      "cross": -1.3638008945511308,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 146.92302539904145,
+      "speed": 2.4988781536762144,
+      "u": 1.807133865607325,
+      "up": -2.093905238290831,
+      "v": 1.7258792595936059
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "rdps",
+     "result": {
+      "cross": -0.6986180906112506,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 166.20221037351138,
+      "speed": 2.929265530687806,
+      "u": 1.3316035393400818,
+      "up": -2.8447371254206253,
+      "v": 2.6091049352781273
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "rdps",
+     "result": {
+      "cross": 0.2519616040937121,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 175.22801166623682,
+      "speed": 3.02872495301135,
+      "u": 0.4460287969238649,
+      "up": -3.0182263319797817,
+      "v": 2.9957024473916385
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "rdps",
+     "result": {
+      "cross": -1.2970769672858489,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 142.9921053221416,
+      "speed": 2.154881153221165,
+      "u": 1.6567246454120759,
+      "up": -1.7207859034302677,
+      "v": 1.3779608970475212
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "rdps",
+     "result": {
+      "cross": -0.9823603147357183,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 101.40751982589356,
+      "speed": 1.0021577154206052,
+      "u": 1.001644914560659,
+      "up": -0.198212760965047,
+      "v": -0.032055447459311846
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "gdps",
+     "result": {
+      "cross": -1.059154978990379,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 150.17513314808045,
+      "speed": 2.1295945442794477,
+      "u": 1.4541564670253604,
+      "up": -1.8475290670256528,
+      "v": 1.555828362138032
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "gdps",
+     "result": {
+      "cross": -0.6160067012930227,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 162.895415209804,
+      "speed": 2.0944287697348574,
+      "u": 1.0581203990731474,
+      "up": -2.001791101852328,
+      "v": 1.8074880615258158
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "gdps",
+     "result": {
+      "cross": -0.35798696849518996,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 170.38420509498957,
+      "speed": 2.143114125025631,
+      "u": 0.8324315582938826,
+      "up": -2.113003427179426,
+      "v": 1.9748407160175714
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "gdps",
+     "result": {
+      "cross": -0.6931573073976286,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 152.67833775352574,
+      "speed": 1.5101943866893672,
+      "u": 0.9820385161829654,
+      "up": -1.3417227853730975,
+      "v": 1.1472957065731717
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "gdps",
+     "result": {
+      "cross": -0.8292192405030603,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 100.36030795552985,
+      "speed": 0.842962658669225,
+      "u": 0.8418978035616178,
+      "up": -0.15159648772387865,
+      "v": -0.042357198547731616
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "ecmwf",
+     "result": {
+      "cross": 0.03422539379661882,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 179.30661299231969,
+      "speed": 2.8281731005717377,
+      "u": 0.614399863012311,
+      "up": -2.8279660021324555,
+      "v": 2.76062961933107
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "ecmwf",
+     "result": {
+      "cross": -0.7654812298900122,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 168.8221886317833,
+      "speed": 3.948742163204048,
+      "u": 1.6323933226731608,
+      "up": -3.8738357164639106,
+      "v": 3.5955328828363484
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "ecmwf",
+     "result": {
+      "cross": 0.609354220810183,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 170.70021491104868,
+      "speed": 3.770753528502011,
+      "u": 0.25914346714619857,
+      "up": -3.721191960419562,
+      "v": 3.7618382256744924
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "ecmwf",
+     "result": {
+      "cross": -1.0261375336885674,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 141.6485919811557,
+      "speed": 1.6537724246193028,
+      "u": 1.2959058948187414,
+      "up": -1.2969213524291874,
+      "v": 1.0274196534061655
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "ecmwf",
+     "result": {
+      "cross": -0.8726936317762225,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 107.54478286198083,
+      "speed": 0.9152705292268567,
+      "u": 0.9126890564429064,
+      "up": -0.27590934512704957,
+      "v": 0.06869372548178984
+     },
+     "time_utc": "2026-12-12T04:00"
+    }
+   ]
+  },
+  {
+   "lat": 51.64,
+   "lon": -116.42,
+   "name": "Crowfoot slope",
+   "terrain": {
+    "aspect_deg": 0.0,
+    "down_e": -0.0,
+    "down_n": 1.0,
+    "elevation_m": 2198.0,
+    "metres_per_px": 23.718390452782963,
+    "pixel": [
+     185190,
+     348056
+    ],
+    "slope_deg": 15.325578953261745
+   },
+   "wind": [
+    {
+     "hour_index": 0,
+     "model": "hrdps",
+     "result": {
+      "cross": -0.11651325322216417,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 175.2245015144683,
+      "speed": 1.3995299617704067,
+      "u": 0.11651325322216417,
+      "up": -1.3946715655367266,
+      "v": 1.3946715655367266
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "hrdps",
+     "result": {
+      "cross": 0.1254755233163826,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 175.26832745781718,
+      "speed": 1.5211103684535647,
+      "u": -0.1254755233163826,
+      "up": -1.5159263326644272,
+      "v": 1.5159263326644272
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "hrdps",
+     "result": {
+      "cross": 0.5104743677122696,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 162.16464581916358,
+      "speed": 1.666676817666649,
+      "u": -0.5104743677122696,
+      "up": -1.5865773017587852,
+      "v": 1.5865773017587852
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "hrdps",
+     "result": {
+      "cross": -1.627981432528313,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 109.97346785894453,
+      "speed": 1.732169891885247,
+      "u": 1.627981432528313,
+      "up": -0.5916831835508001,
+      "v": 0.5916831835508001
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "hrdps",
+     "result": null,
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "rdps",
+     "result": {
+      "cross": -2.3329269361396774,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 129.6900258173226,
+      "speed": 3.031701586594179,
+      "u": 2.3329269361396774,
+      "up": -1.936147313814628,
+      "v": 1.936147313814628
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "rdps",
+     "result": {
+      "cross": -1.5663125049357367,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 149.88072117917983,
+      "speed": 3.121376729530252,
+      "u": 1.5663125049357367,
+      "up": -2.699936633429553,
+      "v": 2.699936633429553
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "rdps",
+     "result": {
+      "cross": -0.8799664975227819,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 163.87982283746103,
+      "speed": 3.1693032464638264,
+      "u": 0.8799664975227819,
+      "up": -3.0446907940353545,
+      "v": 3.0446907940353545
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "rdps",
+     "result": {
+      "cross": -2.262410129746408,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 122.58169615727772,
+      "speed": 2.6849565941423523,
+      "u": 2.262410129746408,
+      "up": -1.4458534909351437,
+      "v": 1.4458534909351437
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "rdps",
+     "result": {
+      "cross": -1.303336862282962,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 82.11551390209425,
+      "speed": 1.3157753569840147,
+      "u": 1.303336862282962,
+      "up": 0.1804932504577802,
+      "v": -0.1804932504577802
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "gdps",
+     "result": {
+      "cross": -1.5283116992753003,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 124.12402224688653,
+      "speed": 1.8461768153810474,
+      "u": 1.5283116992753003,
+      "up": -1.0356795756935395,
+      "v": 1.0356795756935395
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "gdps",
+     "result": {
+      "cross": -1.0258265164875453,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 140.2577655704798,
+      "speed": 1.6045216535057154,
+      "u": 1.0258265164875453,
+      "up": -1.233762414178574,
+      "v": 1.233762414178574
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "gdps",
+     "result": {
+      "cross": -0.9553355159723009,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 149.52581895435532,
+      "speed": 1.8837334954825076,
+      "u": 0.9553355159723009,
+      "up": -1.6235103738272458,
+      "v": 1.6235103738272458
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "gdps",
+     "result": {
+      "cross": -1.2546253364722733,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 130.75787505558915,
+      "speed": 1.6563251707862299,
+      "u": 1.2546253364722733,
+      "up": -1.0813548614871387,
+      "v": 1.0813548614871387
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "gdps",
+     "result": {
+      "cross": -0.91767788107434,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 72.742515536053,
+      "speed": 0.9609381645825922,
+      "u": 0.91767788107434,
+      "up": 0.285077994131905,
+      "v": -0.285077994131905
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "ecmwf",
+     "result": {
+      "cross": -1.3180644844512877,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 147.8889310348736,
+      "speed": 2.4796052512584197,
+      "u": 1.3180644844512877,
+      "up": -2.1002733671825893,
+      "v": 2.1002733671825893
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "ecmwf",
+     "result": {
+      "cross": -1.8744570741058244,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 146.5790720988885,
+      "speed": 3.4032424524956433,
+      "u": 1.8744570741058244,
+      "up": -2.8405052134793194,
+      "v": 2.8405052134793194
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "ecmwf",
+     "result": {
+      "cross": -0.69342633648019,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 167.3101470154583,
+      "speed": 3.1566235437465124,
+      "u": 0.69342633648019,
+      "up": -3.079518162442049,
+      "v": 3.079518162442049
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "ecmwf",
+     "result": {
+      "cross": -1.3556464700861737,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 120.22260874189516,
+      "speed": 1.5688968174832,
+      "u": 1.3556464700861737,
+      "up": -0.7897213888782617,
+      "v": 0.7897213888782617
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "ecmwf",
+     "result": {
+      "cross": -0.8016400412688977,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 76.17468189825536,
+      "speed": 0.8255574469220135,
+      "u": 0.8016400412688977,
+      "up": 0.19727732358989786,
+      "v": -0.19727732358989786
+     },
+     "time_utc": "2026-12-12T04:00"
+    }
+   ]
+  },
+  {
+   "lat": 51.65,
+   "lon": -116.49,
+   "name": "Bow Hut approach",
+   "terrain": {
+    "aspect_deg": 61.38954033403479,
+    "down_e": 0.8778955729143845,
+    "down_n": 0.4788521306805733,
+    "elevation_m": 2178.0,
+    "metres_per_px": 23.71315285785827,
+    "pixel": [
+     184986,
+     348009
+    ],
+    "slope_deg": 27.851848493814728
+   },
+   "wind": [
+    {
+     "hour_index": 0,
+     "model": "hrdps",
+     "result": {
+      "cross": 1.5050810656324534,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 167.31208214650707,
+      "speed": 6.852475595787134,
+      "u": 5.148147209344483,
+      "up": -6.685144185186504,
+      "v": 4.522499541379396
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "hrdps",
+     "result": {
+      "cross": 2.326483652885214,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 150.2737025839023,
+      "speed": 4.691841107851628,
+      "u": 2.462868073235929,
+      "up": -4.074413674896582,
+      "v": 3.993451368823907
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "hrdps",
+     "result": {
+      "cross": 2.938682753519136,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 128.19462292626807,
+      "speed": 3.739186846738291,
+      "u": 0.6225604303852144,
+      "up": -2.312068759572223,
+      "v": 3.686995631315451
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "hrdps",
+     "result": {
+      "cross": -0.45655362166793356,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 174.30715963281486,
+      "speed": 4.602568127528251,
+      "u": 4.239267637158711,
+      "up": -4.579868137739426,
+      "v": 1.7922732127322856
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "hrdps",
+     "result": null,
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "rdps",
+     "result": {
+      "cross": 0.5432883711641318,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 168.31039387831274,
+      "speed": 2.68145352942053,
+      "u": 2.0450576930536477,
+      "up": -2.6258390613667935,
+      "v": 1.7343390852206235
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "rdps",
+     "result": {
+      "cross": 1.885731665191809,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 143.4939549426469,
+      "speed": 3.1697891910149263,
+      "u": 1.333766497467767,
+      "up": -2.5478578457928123,
+      "v": 2.8755226387054624
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "rdps",
+     "result": {
+      "cross": 2.5905283373219152,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 126.56025681764979,
+      "speed": 3.225135498118663,
+      "u": 0.4460535577767991,
+      "up": -1.921109553033682,
+      "v": 3.1941407615851523
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "rdps",
+     "result": {
+      "cross": 0.2016272163209043,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 175.57658528460854,
+      "speed": 2.6142410921384345,
+      "u": 2.1916448895607155,
+      "up": -2.606454095790647,
+      "v": 1.425113737877631
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "rdps",
+     "result": {
+      "cross": -0.8121748937642944,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 140.44233100157336,
+      "speed": 1.2752910303788043,
+      "u": 1.2520840144739904,
+      "up": -0.9832289428732199,
+      "v": -0.2421834694262355
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "gdps",
+     "result": {
+      "cross": 0.3234852054947378,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 169.29830323416178,
+      "speed": 1.7420176135090442,
+      "u": 1.3478091452834369,
+      "up": -1.711719219849381,
+      "v": 1.1036466253588948
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "gdps",
+     "result": {
+      "cross": 0.7559336578399412,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 152.06126552612596,
+      "speed": 1.6134254388947054,
+      "u": 0.8893536738017648,
+      "up": -1.4253792308776285,
+      "v": 1.3461766933682504
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "gdps",
+     "result": {
+      "cross": 1.0673522461753004,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 145.10615054826965,
+      "speed": 1.8658117973098653,
+      "u": 0.8323955600470145,
+      "up": -1.530363631809516,
+      "v": 1.6698416974655672
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "gdps",
+     "result": {
+      "cross": 0.4269121208673585,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 163.83824807439711,
+      "speed": 1.5337241896031903,
+      "u": 1.088809820550948,
+      "up": -1.4731109703041714,
+      "v": 1.0801865877920236
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "gdps",
+     "result": {
+      "cross": -0.6028799971840357,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 138.24130309263703,
+      "speed": 0.905232150058695,
+      "u": 0.8815013124441805,
+      "up": -0.6752636185189195,
+      "v": -0.20591425802764318
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "ecmwf",
+     "result": {
+      "cross": 1.6327663819388132,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 141.9768899354694,
+      "speed": 2.650683992103982,
+      "u": 1.0512880641933606,
+      "up": -2.0881090891059166,
+      "v": 2.43329386471936
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "ecmwf",
+     "result": {
+      "cross": 1.9496155011945262,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 146.37652659947327,
+      "speed": 3.5208600788352427,
+      "u": 1.6402372806707672,
+      "up": -2.9318006569747768,
+      "v": 3.115457808707009
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "ecmwf",
+     "result": {
+      "cross": 2.7186609618295376,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 124.98132544015341,
+      "speed": 3.3181151322473785,
+      "u": 0.36818999561442745,
+      "up": -1.9023066539002418,
+      "v": 3.2976240170732756
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "ecmwf",
+     "result": {
+      "cross": 0.171663541784,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 173.87390251543567,
+      "speed": 1.6085871296752363,
+      "u": 1.3219057755544288,
+      "up": -1.5994011948785674,
+      "v": 0.9165793333436337
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "ecmwf",
+     "result": {
+      "cross": -0.47506230873620536,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 148.55187963821575,
+      "speed": 0.9105584662469827,
+      "u": 0.9094419508111007,
+      "up": -0.7768091936069526,
+      "v": -0.045078360207054004
+     },
+     "time_utc": "2026-12-12T04:00"
+    }
+   ]
+  },
+  {
+   "lat": 51.72,
+   "lon": -116.53,
+   "name": "Peyto valley",
+   "terrain": {
+    "aspect_deg": 95.19442890773479,
+    "down_e": 0.9958932064677039,
+    "down_n": -0.09053574604251853,
+    "elevation_m": 2014.0,
+    "metres_per_px": 23.67661320796244,
+    "pixel": [
+     184869,
+     347681
+    ],
+    "slope_deg": 25.009490532607025
+   },
+   "wind": [
+    {
+     "hour_index": 0,
+     "model": "hrdps",
+     "result": {
+      "cross": 2.7258362764862403,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 137.42488315849866,
+      "speed": 4.0289870667505445,
+      "u": 3.2015108705395705,
+      "up": -2.9669097353702534,
+      "v": 2.4460304433633113
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "hrdps",
+     "result": {
+      "cross": 1.9441981370325678,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 109.90839078864195,
+      "speed": 2.0677717556318753,
+      "u": 0.8772397358334495,
+      "up": -0.704111949442715,
+      "v": 1.8724664160576519
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "hrdps",
+     "result": {
+      "cross": 1.423943100948468,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 56.878673431736445,
+      "speed": 1.700199326939931,
+      "u": -0.7962792567965273,
+      "up": 0.9290122693421523,
+      "v": 1.50220407951868
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "hrdps",
+     "result": {
+      "cross": 1.5710929306867323,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 146.63289890464563,
+      "speed": 2.856525929657864,
+      "u": 2.5181097028866986,
+      "up": -2.385667074416273,
+      "v": 1.3486526280090019
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "hrdps",
+     "result": null,
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "rdps",
+     "result": {
+      "cross": 1.7709872667804942,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 127.81986127455738,
+      "speed": 2.241919200311235,
+      "u": 1.529394113235864,
+      "up": -1.3747020774064178,
+      "v": 1.6392545095633113
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "rdps",
+     "result": {
+      "cross": 2.5576035679632336,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 110.898031909429,
+      "speed": 2.7376983224613696,
+      "u": 1.2040972149214162,
+      "up": -0.9765531700575935,
+      "v": 2.458687048370794
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "rdps",
+     "result": {
+      "cross": 2.897518672233455,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 91.83527655030242,
+      "speed": 2.8990057706703416,
+      "u": 0.35479169189379217,
+      "up": -0.09284396823928642,
+      "v": 2.8772134633605275
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "rdps",
+     "result": {
+      "cross": 1.4544621329911331,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 130.7627907091225,
+      "speed": 1.9202867442427916,
+      "u": 1.380342298112826,
+      "up": -1.2538106251780863,
+      "v": 1.3349742769638608
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "rdps",
+     "result": {
+      "cross": 0.09264506760873634,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 173.79608822895918,
+      "speed": 0.8572910411259744,
+      "u": 0.8571579835240432,
+      "up": -0.8522703917435064,
+      "v": 0.015103657697833759
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "gdps",
+     "result": {
+      "cross": 1.750267540628692,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 123.36552962883333,
+      "speed": 2.0956798057275448,
+      "u": 1.3063069558604496,
+      "up": -1.152578580555716,
+      "v": 1.6387299915498115
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "gdps",
+     "result": {
+      "cross": 1.9540225373965552,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 111.31271505381537,
+      "speed": 2.0974670683017584,
+      "u": 0.9361192585259381,
+      "up": -0.7623411480149168,
+      "v": 1.8769786457035735
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "gdps",
+     "result": {
+      "cross": 2.047717562872337,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 103.78627682165599,
+      "speed": 2.1084593582211717,
+      "u": 0.6857758454012008,
+      "up": -0.5024476569500659,
+      "v": 1.9938185361598744
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "gdps",
+     "result": {
+      "cross": 1.2241695995592965,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 120.58555935401903,
+      "speed": 1.4220139828825342,
+      "u": 0.8314151131747644,
+      "up": -0.7235554982365073,
+      "v": 1.1536345509293844
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "gdps",
+     "result": {
+      "cross": 0.10362235220651192,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 172.55168221338354,
+      "speed": 0.7993588541352395,
+      "u": 0.7987404455282286,
+      "up": -0.7926140206983427,
+      "v": 0.03143689491298423
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "ecmwf",
+     "result": {
+      "cross": 2.8083370697121213,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 95.82097210626411,
+      "speed": 2.822892886919392,
+      "u": 0.539378184346211,
+      "up": -0.28629906374425107,
+      "v": 2.7708835098703597
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "ecmwf",
+     "result": {
+      "cross": 3.7376793936032437,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 108.62262014769678,
+      "speed": 3.9441875386646297,
+      "u": 1.592732092794598,
+      "up": -1.2595110522702992,
+      "v": 3.6082987432777083
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "ecmwf",
+     "result": {
+      "cross": 3.7882866940002797,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 88.14773969694545,
+      "speed": 3.7902671298223622,
+      "u": 0.2209679188572235,
+      "up": 0.12251056881870051,
+      "v": 3.78382056845297
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "ecmwf",
+     "result": {
+      "cross": 1.1354221787640282,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 136.20610697891283,
+      "speed": 1.6406264509530266,
+      "u": 1.2821927322362925,
+      "up": -1.1842599493090493,
+      "v": 1.0235413762848844
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "ecmwf",
+     "result": {
+      "cross": 0.16336755673162726,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 169.6331742838688,
+      "speed": 0.9078516013359241,
+      "u": 0.904154781308823,
+      "up": -0.8930316743854836,
+      "v": 0.08184535102616555
+     },
+     "time_utc": "2026-12-12T04:00"
+    }
+   ]
+  },
+  {
+   "lat": 51.58,
+   "lon": -116.3,
+   "name": "Hector area",
+   "terrain": {
+    "aspect_deg": 240.25511870305778,
+    "down_e": -0.8682431421244592,
+    "down_n": -0.49613893835683387,
+    "elevation_m": 1993.0,
+    "metres_per_px": 23.74982507820792,
+    "pixel": [
+     185539,
+     348338
+    ],
+    "slope_deg": 18.750602403940437
+   },
+   "wind": [
+    {
+     "hour_index": 0,
+     "model": "hrdps",
+     "result": {
+      "cross": -0.754799087790166,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 107.66636468354297,
+      "speed": 0.7921573896775349,
+      "u": -0.5832099793453535,
+      "up": -0.24039897481449268,
+      "v": 0.5360778395090756
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "hrdps",
+     "result": {
+      "cross": -1.2133436408845701,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 79.64369771480706,
+      "speed": 1.2334377465356665,
+      "u": -0.40946816357804094,
+      "up": 0.2217338127213775,
+      "v": 1.1634880736797477
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "hrdps",
+     "result": {
+      "cross": -1.545526945283533,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 54.335150650386225,
+      "speed": 1.902324273297753,
+      "u": 0.19620418978263302,
+      "up": 1.1091366472082578,
+      "v": 1.892179049849555
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "hrdps",
+     "result": {
+      "cross": 0.389137241121245,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 15.31919106332631,
+      "speed": 1.472910557395141,
+      "u": 1.4264719799662091,
+      "up": 1.420576544104052,
+      "v": 0.36693759749765126
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "hrdps",
+     "result": null,
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "rdps",
+     "result": {
+      "cross": -0.2965911975006079,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 6.6170167768886285,
+      "speed": 2.573857476208624,
+      "u": 2.072697170728131,
+      "up": 2.5567119449402553,
+      "v": 1.525997623291278
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "rdps",
+     "result": {
+      "cross": -1.0167810111376543,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 21.457837069892918,
+      "speed": 2.779484112823541,
+      "u": 1.7415325646078648,
+      "up": 2.586829779639231,
+      "v": 2.1662401205426924
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "rdps",
+     "result": {
+      "cross": -1.310314612841967,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 30.52748527077089,
+      "speed": 2.579605067966545,
+      "u": 1.2791682330418195,
+      "up": 2.222034635655235,
+      "v": 2.240109581751606
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "rdps",
+     "result": {
+      "cross": 0.07863161980685107,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 2.263048093645892,
+      "speed": 1.9913105657996713,
+      "u": 1.7666054967529194,
+      "up": 1.9897574821650899,
+      "v": 0.9189248001375183
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "rdps",
+     "result": {
+      "cross": 0.5380688867709764,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 32.948520349047016,
+      "speed": 0.9893058479176663,
+      "u": 0.9877597773116815,
+      "up": 0.8301854815721212,
+      "v": -0.05528727746299331
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "gdps",
+     "result": {
+      "cross": -0.2732484691290209,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 7.780422858708858,
+      "speed": 2.0184254920575007,
+      "u": 1.6007817885322788,
+      "up": 1.999844179206523,
+      "v": 1.2294466773678974
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "gdps",
+     "result": {
+      "cross": -0.5616787634135199,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 18.929692877391524,
+      "speed": 1.7313979014856469,
+      "u": 1.1433026111521265,
+      "up": 1.6377593412950393,
+      "v": 1.3002299152848436
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "gdps",
+     "result": {
+      "cross": -0.9327317205994179,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 27.36841665513052,
+      "speed": 2.0289553597272323,
+      "u": 1.101681299419854,
+      "up": 1.8018522106858577,
+      "v": 1.7038069627379873
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "gdps",
+     "result": {
+      "cross": -0.22093099422536422,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 7.990642096213637,
+      "speed": 1.58930169798544,
+      "u": 1.256890084015132,
+      "up": 1.5738708279302958,
+      "v": 0.9726804222990391
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "gdps",
+     "result": {
+      "cross": 0.5491874471684464,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 36.98621185766863,
+      "speed": 0.9128434514071729,
+      "u": 0.9055626426395912,
+      "up": 0.7291613776452813,
+      "v": -0.11506288294910597
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "ecmwf",
+     "result": {
+      "cross": -0.33327151262226595,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 10.969283258815706,
+      "speed": 1.7514545249200748,
+      "u": 1.3275554201074424,
+      "up": 1.719454288935147,
+      "v": 1.142448930765116
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "ecmwf",
+     "result": {
+      "cross": -0.5085477275750123,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 13.376004745003293,
+      "speed": 2.1982651252714667,
+      "u": 1.6045426313290745,
+      "up": 2.1386324531726038,
+      "v": 1.502601911762509
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "ecmwf",
+     "result": {
+      "cross": -1.3828316940352496,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 40.3857398625899,
+      "speed": 2.134228942616064,
+      "u": 0.725375274814741,
+      "up": 1.6256413151343334,
+      "v": 2.007178091298209
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "ecmwf",
+     "result": {
+      "cross": 0.052555861649301316,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 2.7911504863986076,
+      "speed": 1.0792755214134448,
+      "u": 0.9620369012465098,
+      "up": 1.0779951449466565,
+      "v": 0.4892041003122076
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "ecmwf",
+     "result": {
+      "cross": 0.4497870596532317,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 86.29781332408157,
+      "speed": 0.4507276585537526,
+      "u": 0.24842592938477062,
+      "up": 0.02910366220681551,
+      "v": -0.37608506989065804
+     },
+     "time_utc": "2026-12-12T04:00"
+    }
+   ]
+  },
+  {
+   "lat": 51.68,
+   "lon": -116.37,
+   "name": "Dolomite Pass area",
+   "terrain": {
+    "aspect_deg": 329.03624346792645,
+    "down_e": -0.5144957554275266,
+    "down_n": 0.8574929257125441,
+    "elevation_m": 2671.0,
+    "metres_per_px": 23.69755407738833,
+    "pixel": [
+     185335,
+     347869
+    ],
+    "slope_deg": 13.82342544121114
+   },
+   "wind": [
+    {
+     "hour_index": 0,
+     "model": "hrdps",
+     "result": {
+      "cross": -1.0166072467462983,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 144.1757194491051,
+      "speed": 1.7368954965238772,
+      "u": 0.14716791116121775,
+      "up": -1.4083024077618547,
+      "v": 1.7306494653075677
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "hrdps",
+     "result": {
+      "cross": -1.4582255472482308,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 146.0985478796651,
+      "speed": 2.6144031162035475,
+      "u": 0.13398815619682947,
+      "up": -2.169949747659474,
+      "v": 2.6109674122849165
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "hrdps",
+     "result": {
+      "cross": -2.7233951393412865,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 134.14649498786346,
+      "speed": 3.795348227071112,
+      "u": 0.9752522339008347,
+      "up": -2.6434422784967486,
+      "v": 3.6679082928834608
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "hrdps",
+     "result": {
+      "cross": -2.8326480264568934,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 73.04295567997683,
+      "speed": 2.9613987350630113,
+      "u": 2.873348587123719,
+      "up": 0.8637057521185498,
+      "v": 0.7167638138933429
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "hrdps",
+     "result": null,
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "rdps",
+     "result": {
+      "cross": -3.1836325292219483,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 99.31714565805136,
+      "speed": 3.2261947075838697,
+      "u": 2.4612119202698346,
+      "up": -0.5223181119988367,
+      "v": 2.0858495091362284
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "rdps",
+     "result": {
+      "cross": -2.748789974268875,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 117.35940200963923,
+      "speed": 3.0949919155838606,
+      "u": 1.625266037002926,
+      "up": -1.4223672644181502,
+      "v": 2.633910641326744
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "rdps",
+     "result": {
+      "cross": -2.2827556235612487,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 131.3297756657945,
+      "speed": 3.039940954487591,
+      "u": 0.924569464793587,
+      "up": -2.0075526817173235,
+      "v": 2.895930301568431
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "rdps",
+     "result": {
+      "cross": -2.594528435758175,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 93.29825600980152,
+      "speed": 2.598833225478295,
+      "u": 2.147862202695933,
+      "up": -0.14952033270480758,
+      "v": 1.4630864950781597
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "rdps",
+     "result": {
+      "cross": -0.9911944774700867,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 54.94059005019469,
+      "speed": 1.2109048524174604,
+      "u": 1.2078124484637163,
+      "up": 0.6955746325456046,
+      "v": -0.08648497525139354
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "gdps",
+     "result": {
+      "cross": -2.497488004572122,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 98.14302777839463,
+      "speed": 2.5229252341121624,
+      "u": 1.957718643980263,
+      "up": -0.3573589287233072,
+      "v": 1.591379730903969
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "gdps",
+     "result": {
+      "cross": -2.2685941268528067,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 108.61048472725982,
+      "speed": 2.393763981239327,
+      "u": 1.5522654671613105,
+      "up": -0.7639284557389546,
+      "v": 1.822245295600247
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "gdps",
+     "result": {
+      "cross": -2.2212181350154294,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 115.99317331270959,
+      "speed": 2.471188017999054,
+      "u": 1.3474630180095983,
+      "up": -1.0830328789933705,
+      "v": 2.0715003343949903
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "gdps",
+     "result": {
+      "cross": -1.7693655056873943,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 99.48844108780816,
+      "speed": 1.7939081817546656,
+      "u": 1.3650700200281793,
+      "up": -0.295723302852382,
+      "v": 1.1639116826403093
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "gdps",
+     "result": {
+      "cross": -0.7060096077201085,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 50.16995454764968,
+      "speed": 0.9193458905979895,
+      "u": 0.9083603706109604,
+      "up": 0.5888525285386054,
+      "v": -0.1416979310467492
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "ecmwf",
+     "result": {
+      "cross": -2.9303955077125963,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 114.32677803473787,
+      "speed": 3.2159357063458223,
+      "u": 1.831203111756726,
+      "up": -1.3247734280728296,
+      "v": 2.64365989318643
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "ecmwf",
+     "result": {
+      "cross": -3.9959766835581227,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 113.93103939115049,
+      "speed": 4.371801484161801,
+      "u": 2.5141336774089953,
+      "up": -1.7733636292027495,
+      "v": 3.5765598092352997
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "ecmwf",
+     "result": {
+      "cross": -2.7694849157670327,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 132.30730509255886,
+      "speed": 3.7448483357209037,
+      "u": 1.0779330624980021,
+      "up": -2.520682915182013,
+      "v": 3.5863560016157487
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "ecmwf",
+     "result": {
+      "cross": -1.8993978340828526,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 95.22037255926773,
+      "speed": 1.907309143376623,
+      "u": 1.539434753727082,
+      "up": -0.1735397253928752,
+      "v": 1.1260412103583533
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "ecmwf",
+     "result": {
+      "cross": -0.7694142131936335,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 49.25292826375207,
+      "speed": 1.0155964816194154,
+      "u": 1.0008270910709751,
+      "up": 0.6629011857082149,
+      "v": -0.17257273033751727
+     },
+     "time_utc": "2026-12-12T04:00"
+    }
+   ]
+  },
+  {
+   "lat": 51.76,
+   "lon": -116.56,
+   "name": "Mistaya",
+   "terrain": {
+    "aspect_deg": 357.70938995736145,
+    "down_e": -0.039968038348871575,
+    "down_n": 0.9992009587217894,
+    "elevation_m": 2042.0,
+    "metres_per_px": 23.655567990343055,
+    "pixel": [
+     184782,
+     347492
+    ],
+    "slope_deg": 27.871649413425192
+   },
+   "wind": [
+    {
+     "hour_index": 0,
+     "model": "hrdps",
+     "result": {
+      "cross": -2.495904793186171,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 136.0305693124753,
+      "speed": 3.5949827774861327,
+      "u": 2.3904993095063336,
+      "up": -2.587346214516373,
+      "v": 2.6850352365791497
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "hrdps",
+     "result": {
+      "cross": -1.051939975633882,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 152.03227028500152,
+      "speed": 2.2430658085825588,
+      "u": 0.9719186575931487,
+      "up": -1.9811023470016673,
+      "v": 2.021563341736899
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "hrdps",
+     "result": {
+      "cross": 0.5422679472169211,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 155.8556052130311,
+      "speed": 1.32571651706146,
+      "u": -0.5901855691096131,
+      "up": -1.2097395409883547,
+      "v": 1.1870995230494916
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "hrdps",
+     "result": {
+      "cross": -2.039873378056917,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 125.27267546663097,
+      "speed": 2.4985799832025832,
+      "u": 1.9805755174942976,
+      "up": -1.442850835656716,
+      "v": 1.5232276756817467
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "hrdps",
+     "result": null,
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "rdps",
+     "result": {
+      "cross": -1.3141068328159624,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 140.93284955054784,
+      "speed": 2.0851200757419597,
+      "u": 1.2483524048581705,
+      "up": -1.6189036296853976,
+      "v": 1.6701323311483367
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "rdps",
+     "result": {
+      "cross": -1.2254523637784576,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 150.06909439237816,
+      "speed": 2.4560364914572728,
+      "u": 1.1394024323605247,
+      "up": -2.1284693447356813,
+      "v": 2.1757475369400443
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "rdps",
+     "result": {
+      "cross": -0.5034099941702942,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 168.83796163302432,
+      "speed": 2.6004681601565807,
+      "u": 0.40103822202093564,
+      "up": -2.551276745035241,
+      "v": 2.569358479556023
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "rdps",
+     "result": {
+      "cross": -1.0012707483480636,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 140.55282616017644,
+      "speed": 1.575894727761271,
+      "u": 0.9518326748744943,
+      "up": -1.2169227919174983,
+      "v": 1.2559692480419398
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "rdps",
+     "result": {
+      "cross": -0.6410514359778904,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 99.43637104936826,
+      "speed": 0.6498449530640101,
+      "u": 0.6362808743386523,
+      "up": -0.10654350967304452,
+      "v": 0.13207994538765383
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "gdps",
+     "result": {
+      "cross": -1.3332404561027862,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 140.64761651792102,
+      "speed": 2.1026107435045183,
+      "u": 1.2671924479481942,
+      "up": -1.6258664843434893,
+      "v": 1.677854355587423
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "gdps",
+     "result": {
+      "cross": -0.9699311881497749,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 152.56066842192453,
+      "speed": 2.1048436824749883,
+      "u": 0.8944939901481336,
+      "up": -1.868047220470948,
+      "v": 1.905320820555882
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "gdps",
+     "result": {
+      "cross": -0.7010790098197549,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 160.51258946794383,
+      "speed": 2.101557506130899,
+      "u": 0.6213353643776817,
+      "up": -1.981169395474621,
+      "v": 2.007607112098574
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "gdps",
+     "result": {
+      "cross": -0.8287084894350768,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 143.68409926876285,
+      "speed": 1.399285666168498,
+      "u": 0.7829825955745111,
+      "up": -1.1274939534573347,
+      "v": 1.159714891933366
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "gdps",
+     "result": {
+      "cross": -0.7954038470780161,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 91.83155655457641,
+      "speed": 0.7958104196192068,
+      "u": 0.7937516957422968,
+      "up": -0.025435094416768347,
+      "v": 0.0572055021892683
+     },
+     "time_utc": "2026-12-12T04:00"
+    },
+    {
+     "hour_index": 0,
+     "model": "ecmwf",
+     "result": {
+      "cross": -0.6547881154984045,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 166.59615069712382,
+      "speed": 2.8246361921823726,
+      "u": 0.5444449748801616,
+      "up": -2.747693968037303,
+      "v": 2.771669043647577
+     },
+     "time_utc": "2026-12-10T05:00"
+    },
+    {
+     "hour_index": 6,
+     "model": "ecmwf",
+     "result": {
+      "cross": -1.7011085268415016,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 154.0812338350955,
+      "speed": 3.891838352767453,
+      "u": 1.5598460892805495,
+      "up": -3.500376486033869,
+      "v": 3.565569511568644
+     },
+     "time_utc": "2026-12-10T11:00"
+    },
+    {
+     "hour_index": 12,
+     "model": "ecmwf",
+     "result": {
+      "cross": -0.3338244872364189,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 174.8806809318768,
+      "speed": 3.7411629488598437,
+      "u": 0.18462726118538078,
+      "up": -3.7262395818899003,
+      "v": 3.7366044725591263
+     },
+     "time_utc": "2026-12-10T17:00"
+    },
+    {
+     "hour_index": 24,
+     "model": "ecmwf",
+     "result": {
+      "cross": -1.2979508936803559,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 127.126076041857,
+      "speed": 1.6279138641136552,
+      "u": 1.2576427231466842,
+      "up": -0.9825614619797676,
+      "v": 1.0336529059068353
+     },
+     "time_utc": "2026-12-11T05:00"
+    },
+    {
+     "hour_index": 47,
+     "model": "ecmwf",
+     "result": {
+      "cross": -0.8966510121909278,
+      "flat": false,
+      "kite_match": false,
+      "off_upslope_deg": 93.55814303248656,
+      "speed": 0.8983827948689952,
+      "u": 0.8937061371893823,
+      "up": -0.05575489622994276,
+      "v": 0.09154772780719421
+     },
+     "time_utc": "2026-12-12T04:00"
+    }
+   ]
+  }
+ ],
+ "synthetic": [
+  {
+   "expected": {
+    "cross": -3.6739403974420594e-16,
+    "flat": false,
+    "kite_match": true,
+    "u": -6.0,
+    "up": 6.0,
+    "v": -3.6739403974420594e-16
+   },
+   "input": {
+    "down_e": 1.0,
+    "down_n": 0.0,
+    "from_deg": 90.0,
+    "slope_deg": 20.0,
+    "speed": 6.0
+   },
+   "name": "east-facing, wind from E"
+  },
+  {
+   "expected": {
+    "cross": 1.102182119232618e-15,
+    "flat": false,
+    "kite_match": false,
+    "u": 6.0,
+    "up": -6.0,
+    "v": 1.102182119232618e-15
+   },
+   "input": {
+    "down_e": 1.0,
+    "down_n": 0.0,
+    "from_deg": 270.0,
+    "slope_deg": 20.0,
+    "speed": 6.0
+   },
+   "name": "east-facing, wind from W"
+  },
+  {
+   "expected": {
+    "cross": -6.0,
+    "flat": false,
+    "kite_match": false,
+    "u": -0.0,
+    "up": 0.0,
+    "v": -6.0
+   },
+   "input": {
+    "down_e": 1.0,
+    "down_n": 0.0,
+    "from_deg": 0.0,
+    "slope_deg": 20.0,
+    "speed": 6.0
+   },
+   "name": "east-facing, wind from N"
+  },
+  {
+   "expected": {
+    "cross": 6.0,
+    "flat": false,
+    "kite_match": false,
+    "u": -7.347880794884119e-16,
+    "up": 7.347880794884119e-16,
+    "v": 6.0
+   },
+   "input": {
+    "down_e": 1.0,
+    "down_n": 0.0,
+    "from_deg": 180.0,
+    "slope_deg": 20.0,
+    "speed": 6.0
+   },
+   "name": "east-facing, wind from S"
+  },
+  {
+   "expected": {
+    "cross": 0.0,
+    "flat": false,
+    "kite_match": false,
+    "u": -0.0,
+    "up": 14.0,
+    "v": -14.0
+   },
+   "input": {
+    "down_e": 0.0,
+    "down_n": 1.0,
+    "from_deg": 0.0,
+    "slope_deg": 15.0,
+    "speed": 14.0
+   },
+   "name": "north-facing, strong N"
+  },
+  {
+   "expected": {
+    "cross": -4.242640687119286,
+    "flat": false,
+    "kite_match": true,
+    "u": -4.242640687119285,
+    "up": 4.242640687119285,
+    "v": -4.242640687119286
+   },
+   "input": {
+    "down_e": 1.0,
+    "down_n": 0.0,
+    "from_deg": 45.0,
+    "slope_deg": 15.0,
+    "speed": 6.0
+   },
+   "name": "east-facing, wind from NE"
+  },
+  {
+   "expected": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "u": -6.0,
+    "up": 0.0,
+    "v": -3.6739403974420594e-16
+   },
+   "input": {
+    "down_e": 1.0,
+    "down_n": 0.0,
+    "from_deg": 90.0,
+    "slope_deg": 2.0,
+    "speed": 6.0
+   },
+   "name": "flat"
+  }
+ ],
+ "tolerances": {
+  "aspect_deg": 1e-06,
+  "cross": 1e-06,
+  "default": 1e-06,
+  "down_e": 1e-06,
+  "down_n": 1e-06,
+  "elevation_m": 0.01,
+  "metres_per_px": 1e-06,
+  "off_upslope_deg": 1e-06,
+  "slope_deg": 1e-06,
+  "speed": 1e-06,
+  "u": 1e-06,
+  "up": 1e-06,
+  "up_cross": 1e-06,
+  "uv": 1e-06,
+  "v": 1e-06
+ },
+ "tolerances_rule": "absolute tolerances; any numeric field not listed uses 'default'",
+ "uniform_wind": [
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 7.0,
+    "u": -0.0,
+    "up": 0.0,
+    "v": -7.0
+   },
+   "sample": "Bow Lake",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 12.0,
+    "u": -0.0,
+    "up": 0.0,
+    "v": -12.0
+   },
+   "sample": "Bow Lake",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305832,
+    "up": 0.0,
+    "v": -4.949747468305833
+   },
+   "sample": "Bow Lake",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 12.0,
+    "u": -8.48528137423857,
+    "up": 0.0,
+    "v": -8.485281374238571
+   },
+   "sample": "Bow Lake",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 7.0,
+    "u": -7.0,
+    "up": 0.0,
+    "v": -4.286263797015736e-16
+   },
+   "sample": "Bow Lake",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 12.0,
+    "u": -12.0,
+    "up": 0.0,
+    "v": -7.347880794884119e-16
+   },
+   "sample": "Bow Lake",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305833,
+    "up": 0.0,
+    "v": 4.949747468305832
+   },
+   "sample": "Bow Lake",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 12.0,
+    "u": -8.485281374238571,
+    "up": 0.0,
+    "v": 8.48528137423857
+   },
+   "sample": "Bow Lake",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 7.0,
+    "u": -8.572527594031472e-16,
+    "up": 0.0,
+    "v": 7.0
+   },
+   "sample": "Bow Lake",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 12.0,
+    "u": -1.4695761589768238e-15,
+    "up": 0.0,
+    "v": 12.0
+   },
+   "sample": "Bow Lake",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 7.0,
+    "u": 4.949747468305832,
+    "up": 0.0,
+    "v": 4.949747468305834
+   },
+   "sample": "Bow Lake",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 12.0,
+    "u": 8.48528137423857,
+    "up": 0.0,
+    "v": 8.485281374238571
+   },
+   "sample": "Bow Lake",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 7.0,
+    "u": 7.0,
+    "up": 0.0,
+    "v": 1.2858791391047208e-15
+   },
+   "sample": "Bow Lake",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 12.0,
+    "u": 12.0,
+    "up": 0.0,
+    "v": 2.204364238465236e-15
+   },
+   "sample": "Bow Lake",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 7.0,
+    "u": 4.949747468305834,
+    "up": 0.0,
+    "v": -4.949747468305832
+   },
+   "sample": "Bow Lake",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": 0.0,
+    "flat": true,
+    "kite_match": false,
+    "off_upslope_deg": null,
+    "speed": 11.999999999999998,
+    "u": 8.485281374238571,
+    "up": 0.0,
+    "v": -8.485281374238568
+   },
+   "sample": "Bow Lake",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": -1.603275336078831,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 13.24051991518721,
+    "speed": 7.0,
+    "u": -0.0,
+    "up": 6.813920178335032,
+    "v": -7.0
+   },
+   "sample": "Bow Summit area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": -2.748472004706567,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 13.24051991518721,
+    "speed": 12.0,
+    "u": -0.0,
+    "up": 11.681006020002911,
+    "v": -12.0
+   },
+   "sample": "Bow Summit area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": 3.6844823023140663,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 31.75948008481281,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305832,
+    "up": 5.951856026815031,
+    "v": -4.949747468305833
+   },
+   "sample": "Bow Summit area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": 6.316255375395544,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 31.7594800848128,
+    "speed": 12.0,
+    "u": -8.48528137423857,
+    "up": 10.203181760254342,
+    "v": -8.485281374238571
+   },
+   "sample": "Bow Summit area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": 6.813920178335032,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 76.7594800848128,
+    "speed": 7.0,
+    "u": -7.0,
+    "up": 1.6032753360788314,
+    "v": -4.286263797015736e-16
+   },
+   "sample": "Bow Summit area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": 11.681006020002911,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 76.7594800848128,
+    "speed": 12.0,
+    "u": -12.0,
+    "up": 2.748472004706568,
+    "v": -7.347880794884119e-16
+   },
+   "sample": "Bow Summit area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 5.951856026815031,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 121.7594800848128,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305833,
+    "up": -3.6844823023140663,
+    "v": 4.949747468305832
+   },
+   "sample": "Bow Summit area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 10.203181760254342,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 121.7594800848128,
+    "speed": 12.0,
+    "u": -8.485281374238571,
+    "up": -6.316255375395544,
+    "v": 8.48528137423857
+   },
+   "sample": "Bow Summit area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": 1.6032753360788319,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 166.7594800848128,
+    "speed": 7.0,
+    "u": -8.572527594031472e-16,
+    "up": -6.813920178335032,
+    "v": 7.0
+   },
+   "sample": "Bow Summit area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": 2.7484720047065685,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 166.7594800848128,
+    "speed": 12.0,
+    "u": -1.4695761589768238e-15,
+    "up": -11.681006020002911,
+    "v": 12.0
+   },
+   "sample": "Bow Summit area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": -3.6844823023140663,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 148.2405199151872,
+    "speed": 7.0,
+    "u": 4.949747468305832,
+    "up": -5.951856026815033,
+    "v": 4.949747468305834
+   },
+   "sample": "Bow Summit area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": -6.316255375395544,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 148.2405199151872,
+    "speed": 12.0,
+    "u": 8.48528137423857,
+    "up": -10.203181760254342,
+    "v": 8.485281374238571
+   },
+   "sample": "Bow Summit area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": -6.813920178335032,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 103.2405199151872,
+    "speed": 7.0,
+    "u": 7.0,
+    "up": -1.6032753360788323,
+    "v": 1.2858791391047208e-15
+   },
+   "sample": "Bow Summit area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": -11.681006020002911,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 103.2405199151872,
+    "speed": 12.0,
+    "u": 12.0,
+    "up": -2.7484720047065694,
+    "v": 2.204364238465236e-15
+   },
+   "sample": "Bow Summit area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": -5.951856026815033,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 58.24051991518723,
+    "speed": 7.0,
+    "u": 4.949747468305834,
+    "up": 3.6844823023140663,
+    "v": -4.949747468305832
+   },
+   "sample": "Bow Summit area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": -10.203181760254342,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 58.240519915187214,
+    "speed": 11.999999999999998,
+    "u": 8.485281374238571,
+    "up": 6.316255375395542,
+    "v": -8.485281374238568
+   },
+   "sample": "Bow Summit area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": 0.0,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 0.0,
+    "speed": 7.0,
+    "u": -0.0,
+    "up": 7.0,
+    "v": -7.0
+   },
+   "sample": "Crowfoot slope",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": 0.0,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 0.0,
+    "speed": 12.0,
+    "u": -0.0,
+    "up": 12.0,
+    "v": -12.0
+   },
+   "sample": "Crowfoot slope",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": 4.949747468305832,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 45.0,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305832,
+    "up": 4.949747468305833,
+    "v": -4.949747468305833
+   },
+   "sample": "Crowfoot slope",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": 8.48528137423857,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 45.0,
+    "speed": 12.0,
+    "u": -8.48528137423857,
+    "up": 8.485281374238571,
+    "v": -8.485281374238571
+   },
+   "sample": "Crowfoot slope",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": 7.0,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 90.0,
+    "speed": 7.0,
+    "u": -7.0,
+    "up": 4.286263797015736e-16,
+    "v": -4.286263797015736e-16
+   },
+   "sample": "Crowfoot slope",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": 12.0,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 90.0,
+    "speed": 12.0,
+    "u": -12.0,
+    "up": 7.347880794884119e-16,
+    "v": -7.347880794884119e-16
+   },
+   "sample": "Crowfoot slope",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 4.949747468305833,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 135.0,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305833,
+    "up": -4.949747468305832,
+    "v": 4.949747468305832
+   },
+   "sample": "Crowfoot slope",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 8.485281374238571,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 135.0,
+    "speed": 12.0,
+    "u": -8.485281374238571,
+    "up": -8.48528137423857,
+    "v": 8.48528137423857
+   },
+   "sample": "Crowfoot slope",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": 8.572527594031472e-16,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 180.0,
+    "speed": 7.0,
+    "u": -8.572527594031472e-16,
+    "up": -7.0,
+    "v": 7.0
+   },
+   "sample": "Crowfoot slope",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": 1.4695761589768238e-15,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 180.0,
+    "speed": 12.0,
+    "u": -1.4695761589768238e-15,
+    "up": -12.0,
+    "v": 12.0
+   },
+   "sample": "Crowfoot slope",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": -4.949747468305832,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 135.00000000000003,
+    "speed": 7.0,
+    "u": 4.949747468305832,
+    "up": -4.949747468305834,
+    "v": 4.949747468305834
+   },
+   "sample": "Crowfoot slope",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": -8.48528137423857,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 135.0,
+    "speed": 12.0,
+    "u": 8.48528137423857,
+    "up": -8.485281374238571,
+    "v": 8.485281374238571
+   },
+   "sample": "Crowfoot slope",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": -7.0,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 90.00000000000001,
+    "speed": 7.0,
+    "u": 7.0,
+    "up": -1.2858791391047208e-15,
+    "v": 1.2858791391047208e-15
+   },
+   "sample": "Crowfoot slope",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": -12.0,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 90.00000000000001,
+    "speed": 12.0,
+    "u": 12.0,
+    "up": -2.204364238465236e-15,
+    "v": 2.204364238465236e-15
+   },
+   "sample": "Crowfoot slope",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": -4.949747468305834,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 45.000000000000014,
+    "speed": 7.0,
+    "u": 4.949747468305834,
+    "up": 4.949747468305832,
+    "v": -4.949747468305832
+   },
+   "sample": "Crowfoot slope",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": -8.485281374238571,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 45.00000000000001,
+    "speed": 11.999999999999998,
+    "u": 8.485281374238571,
+    "up": 8.485281374238568,
+    "v": -8.485281374238568
+   },
+   "sample": "Crowfoot slope",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": -6.145269010400691,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 61.38954033403479,
+    "speed": 7.0,
+    "u": -0.0,
+    "up": 3.351964914764013,
+    "v": -7.0
+   },
+   "sample": "Bow Hut approach",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": -10.534746874972614,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 61.38954033403479,
+    "speed": 12.0,
+    "u": -0.0,
+    "up": 5.74622556816688,
+    "v": -12.0
+   },
+   "sample": "Bow Hut approach",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": -1.9751642679408516,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 16.389540334034763,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305832,
+    "up": 6.715558510998894,
+    "v": -4.949747468305833
+   },
+   "sample": "Bow Hut approach",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": -3.3859958878986047,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 16.389540334034763,
+    "speed": 12.0,
+    "u": -8.48528137423857,
+    "up": 11.512386018855247,
+    "v": -8.485281374238571
+   },
+   "sample": "Bow Hut approach",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": 3.3519649147640127,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 28.61045966596522,
+    "speed": 7.0,
+    "u": -7.0,
+    "up": 6.145269010400691,
+    "v": -4.286263797015736e-16
+   },
+   "sample": "Bow Hut approach",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": 5.746225568166879,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 28.610459665965205,
+    "speed": 12.0,
+    "u": -12.0,
+    "up": 10.534746874972614,
+    "v": -7.347880794884119e-16
+   },
+   "sample": "Bow Hut approach",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 6.715558510998894,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 73.61045966596521,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305833,
+    "up": 1.9751642679408516,
+    "v": 4.949747468305832
+   },
+   "sample": "Bow Hut approach",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 11.512386018855247,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 73.61045966596521,
+    "speed": 12.0,
+    "u": -8.485281374238571,
+    "up": 3.3859958878986047,
+    "v": 8.48528137423857
+   },
+   "sample": "Bow Hut approach",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": 6.145269010400691,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 118.61045966596521,
+    "speed": 7.0,
+    "u": -8.572527594031472e-16,
+    "up": -3.3519649147640123,
+    "v": 7.0
+   },
+   "sample": "Bow Hut approach",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": 10.534746874972614,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 118.61045966596521,
+    "speed": 12.0,
+    "u": -1.4695761589768238e-15,
+    "up": -5.746225568166879,
+    "v": 12.0
+   },
+   "sample": "Bow Hut approach",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": 1.9751642679408525,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 163.61045966596524,
+    "speed": 7.0,
+    "u": 4.949747468305832,
+    "up": -6.7155585109988944,
+    "v": 4.949747468305834
+   },
+   "sample": "Bow Hut approach",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": 3.3859958878986047,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 163.61045966596524,
+    "speed": 12.0,
+    "u": 8.48528137423857,
+    "up": -11.512386018855247,
+    "v": 8.485281374238571
+   },
+   "sample": "Bow Hut approach",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": -3.351964914764012,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 151.38954033403482,
+    "speed": 7.0,
+    "u": 7.0,
+    "up": -6.145269010400692,
+    "v": 1.2858791391047208e-15
+   },
+   "sample": "Bow Hut approach",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": -5.746225568166878,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 151.38954033403482,
+    "speed": 12.0,
+    "u": 12.0,
+    "up": -10.534746874972615,
+    "v": 2.204364238465236e-15
+   },
+   "sample": "Bow Hut approach",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": -6.7155585109988944,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 106.38954033403479,
+    "speed": 7.0,
+    "u": 4.949747468305834,
+    "up": -1.9751642679408525,
+    "v": -4.949747468305832
+   },
+   "sample": "Bow Hut approach",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": -11.512386018855246,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 106.3895403340348,
+    "speed": 11.999999999999998,
+    "u": 8.485281374238571,
+    "up": -3.3859958878986056,
+    "v": -8.485281374238568
+   },
+   "sample": "Bow Hut approach",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": -6.971252445273927,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 95.1944289077348,
+    "speed": 7.0,
+    "u": -0.0,
+    "up": -0.6337502222976297,
+    "v": -7.0
+   },
+   "sample": "Peyto valley",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": -11.950718477612446,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 95.1944289077348,
+    "speed": 12.0,
+    "u": -0.0,
+    "up": -1.0864289525102224,
+    "v": -12.0
+   },
+   "sample": "Peyto valley",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": -5.377548957181631,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 50.1944289077348,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305832,
+    "up": 4.481290797651359,
+    "v": -4.949747468305833
+   },
+   "sample": "Peyto valley",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": -9.21865535516851,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 50.19442890773482,
+    "speed": 12.0,
+    "u": -8.48528137423857,
+    "up": 7.682212795973757,
+    "v": -8.485281374238571
+   },
+   "sample": "Peyto valley",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": -0.6337502222976301,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 5.1944289077348,
+    "speed": 7.0,
+    "u": -7.0,
+    "up": 6.971252445273927,
+    "v": -4.286263797015736e-16
+   },
+   "sample": "Peyto valley",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": -1.086428952510223,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 5.1944289077348,
+    "speed": 12.0,
+    "u": -12.0,
+    "up": 11.950718477612446,
+    "v": -7.347880794884119e-16
+   },
+   "sample": "Peyto valley",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 4.481290797651359,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 39.80557109226518,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305833,
+    "up": 5.377548957181631,
+    "v": 4.949747468305832
+   },
+   "sample": "Peyto valley",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 7.682212795973757,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 39.80557109226519,
+    "speed": 12.0,
+    "u": -8.485281374238571,
+    "up": 9.21865535516851,
+    "v": 8.48528137423857
+   },
+   "sample": "Peyto valley",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": 6.971252445273927,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 84.8055710922652,
+    "speed": 7.0,
+    "u": -8.572527594031472e-16,
+    "up": 0.6337502222976306,
+    "v": 7.0
+   },
+   "sample": "Peyto valley",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": 11.950718477612446,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 84.80557109226518,
+    "speed": 12.0,
+    "u": -1.4695761589768238e-15,
+    "up": 1.086428952510224,
+    "v": 12.0
+   },
+   "sample": "Peyto valley",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": 5.377548957181632,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 129.80557109226518,
+    "speed": 7.0,
+    "u": 4.949747468305832,
+    "up": -4.481290797651359,
+    "v": 4.949747468305834
+   },
+   "sample": "Peyto valley",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": 9.21865535516851,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 129.80557109226518,
+    "speed": 12.0,
+    "u": 8.48528137423857,
+    "up": -7.682212795973757,
+    "v": 8.485281374238571
+   },
+   "sample": "Peyto valley",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": 0.633750222297631,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 174.8055710922652,
+    "speed": 7.0,
+    "u": 7.0,
+    "up": -6.971252445273927,
+    "v": 1.2858791391047208e-15
+   },
+   "sample": "Peyto valley",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": 1.0864289525102246,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 174.8055710922652,
+    "speed": 12.0,
+    "u": 12.0,
+    "up": -11.950718477612446,
+    "v": 2.204364238465236e-15
+   },
+   "sample": "Peyto valley",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": -4.481290797651359,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 140.19442890773482,
+    "speed": 7.0,
+    "u": 4.949747468305834,
+    "up": -5.377548957181632,
+    "v": -4.949747468305832
+   },
+   "sample": "Peyto valley",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": -7.682212795973755,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 140.19442890773482,
+    "speed": 11.999999999999998,
+    "u": 8.485281374238571,
+    "up": -9.21865535516851,
+    "v": -8.485281374238568
+   },
+   "sample": "Peyto valley",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": 6.077701994871214,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 119.74488129694222,
+    "speed": 7.0,
+    "u": -0.0,
+    "up": -3.472972568497837,
+    "v": -7.0
+   },
+   "sample": "Hector area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": 10.41891770549351,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 119.74488129694222,
+    "speed": 12.0,
+    "u": -0.0,
+    "up": -5.953667260282007,
+    "v": -12.0
+   },
+   "sample": "Hector area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": 1.8418218405447613,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 164.74488129694225,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305832,
+    "up": -6.753346748664125,
+    "v": -4.949747468305833
+   },
+   "sample": "Hector area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": 3.157408869505306,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 164.74488129694222,
+    "speed": 12.0,
+    "u": -8.48528137423857,
+    "up": -11.577165854852787,
+    "v": -8.485281374238571
+   },
+   "sample": "Hector area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": -3.4729725684978368,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 150.2551187030578,
+    "speed": 7.0,
+    "u": -7.0,
+    "up": -6.077701994871214,
+    "v": -4.286263797015736e-16
+   },
+   "sample": "Hector area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": -5.953667260282006,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 150.25511870305778,
+    "speed": 12.0,
+    "u": -12.0,
+    "up": -10.41891770549351,
+    "v": -7.347880794884119e-16
+   },
+   "sample": "Hector area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": -6.753346748664125,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 105.25511870305778,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305833,
+    "up": -1.8418218405447613,
+    "v": 4.949747468305832
+   },
+   "sample": "Hector area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": -11.577165854852787,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 105.25511870305779,
+    "speed": 12.0,
+    "u": -8.485281374238571,
+    "up": -3.157408869505306,
+    "v": 8.48528137423857
+   },
+   "sample": "Hector area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": -6.077701994871214,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 60.25511870305778,
+    "speed": 7.0,
+    "u": -8.572527594031472e-16,
+    "up": 3.4729725684978363,
+    "v": 7.0
+   },
+   "sample": "Hector area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": -10.41891770549351,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 60.25511870305778,
+    "speed": 12.0,
+    "u": -1.4695761589768238e-15,
+    "up": 5.953667260282006,
+    "v": 12.0
+   },
+   "sample": "Hector area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": -1.8418218405447622,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 15.255118703057764,
+    "speed": 7.0,
+    "u": 4.949747468305832,
+    "up": 6.753346748664125,
+    "v": 4.949747468305834
+   },
+   "sample": "Hector area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": -3.157408869505306,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 15.255118703057764,
+    "speed": 12.0,
+    "u": 8.48528137423857,
+    "up": 11.577165854852787,
+    "v": 8.485281374238571
+   },
+   "sample": "Hector area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": 3.472972568497836,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 29.744881296942214,
+    "speed": 7.0,
+    "u": 7.0,
+    "up": 6.077701994871215,
+    "v": 1.2858791391047208e-15
+   },
+   "sample": "Hector area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": 5.953667260282005,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 29.744881296942214,
+    "speed": 12.0,
+    "u": 12.0,
+    "up": 10.418917705493511,
+    "v": 2.204364238465236e-15
+   },
+   "sample": "Hector area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": 6.753346748664125,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 74.74488129694221,
+    "speed": 7.0,
+    "u": 4.949747468305834,
+    "up": 1.8418218405447622,
+    "v": -4.949747468305832
+   },
+   "sample": "Hector area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": 11.577165854852783,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 74.74488129694221,
+    "speed": 11.999999999999998,
+    "u": 8.485281374238571,
+    "up": 3.157408869505307,
+    "v": -8.485281374238568
+   },
+   "sample": "Hector area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": 3.601470287992686,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 30.96375653207352,
+    "speed": 7.0,
+    "u": -0.0,
+    "up": 6.002450479987809,
+    "v": -7.0
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": 6.173949065130319,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 30.963756532073536,
+    "speed": 12.0,
+    "u": -0.0,
+    "up": 10.28991510855053,
+    "v": -12.0
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": 6.790997501017323,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 75.96375653207352,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305832,
+    "up": 1.6977493752543307,
+    "v": -4.949747468305833
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": 11.641710001743983,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 75.96375653207352,
+    "speed": 12.0,
+    "u": -8.48528137423857,
+    "up": 2.910427500435996,
+    "v": -8.485281374238571
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": 6.002450479987809,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 120.96375653207352,
+    "speed": 7.0,
+    "u": -7.0,
+    "up": -3.6014702879926856,
+    "v": -4.286263797015736e-16
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": 10.28991510855053,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 120.96375653207352,
+    "speed": 12.0,
+    "u": -12.0,
+    "up": -6.173949065130318,
+    "v": -7.347880794884119e-16
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 1.6977493752543307,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 165.96375653207355,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305833,
+    "up": -6.790997501017323,
+    "v": 4.949747468305832
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 2.910427500435996,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 165.96375653207352,
+    "speed": 12.0,
+    "u": -8.485281374238571,
+    "up": -11.641710001743983,
+    "v": 8.48528137423857
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": -3.601470287992685,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 149.03624346792648,
+    "speed": 7.0,
+    "u": -8.572527594031472e-16,
+    "up": -6.002450479987809,
+    "v": 7.0
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": -6.173949065130318,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 149.03624346792648,
+    "speed": 12.0,
+    "u": -1.4695761589768238e-15,
+    "up": -10.28991510855053,
+    "v": 12.0
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": -6.790997501017323,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 104.03624346792648,
+    "speed": 7.0,
+    "u": 4.949747468305832,
+    "up": -1.6977493752543316,
+    "v": 4.949747468305834
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": -11.641710001743983,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 104.03624346792648,
+    "speed": 12.0,
+    "u": 8.48528137423857,
+    "up": -2.910427500435996,
+    "v": 8.485281374238571
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": -6.00245047998781,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 59.03624346792648,
+    "speed": 7.0,
+    "u": 7.0,
+    "up": 3.601470287992685,
+    "v": 1.2858791391047208e-15
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": -10.289915108550531,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 59.03624346792648,
+    "speed": 12.0,
+    "u": 12.0,
+    "up": 6.1739490651303175,
+    "v": 2.204364238465236e-15
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": -1.6977493752543316,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 14.03624346792651,
+    "speed": 7.0,
+    "u": 4.949747468305834,
+    "up": 6.790997501017323,
+    "v": -4.949747468305832
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": -2.910427500435997,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 14.036243467926484,
+    "speed": 11.999999999999998,
+    "u": 8.485281374238571,
+    "up": 11.64171000174398,
+    "v": -8.485281374238568
+   },
+   "sample": "Dolomite Pass area",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": 0.279776268442101,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 2.2906100426385936,
+    "speed": 7.0,
+    "u": -0.0,
+    "up": 6.994406711052526,
+    "v": -7.0
+   },
+   "sample": "Mistaya",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 0.0,
+   "result": {
+    "cross": 0.47961646018645887,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 2.2906100426384346,
+    "speed": 12.0,
+    "u": -0.0,
+    "up": 11.990411504661473,
+    "v": -12.0
+   },
+   "sample": "Mistaya",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": 5.1436241123924145,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 47.29061004263853,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305832,
+    "up": 4.74796071913146,
+    "v": -4.949747468305833
+   },
+   "sample": "Mistaya",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 45.0,
+   "result": {
+    "cross": 8.817641335529855,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 47.29061004263852,
+    "speed": 12.0,
+    "u": -8.48528137423857,
+    "up": 8.13936123279679,
+    "v": -8.485281374238571
+   },
+   "sample": "Mistaya",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": 6.994406711052526,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 92.29061004263852,
+    "speed": 7.0,
+    "u": -7.0,
+    "up": -0.2797762684421006,
+    "v": -4.286263797015736e-16
+   },
+   "sample": "Mistaya",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 90.0,
+   "result": {
+    "cross": 11.990411504661473,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 92.29061004263852,
+    "speed": 12.0,
+    "u": -12.0,
+    "up": -0.47961646018645815,
+    "v": -7.347880794884119e-16
+   },
+   "sample": "Mistaya",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 4.74796071913146,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 137.29061004263855,
+    "speed": 6.999999999999999,
+    "u": -4.949747468305833,
+    "up": -5.1436241123924145,
+    "v": 4.949747468305832
+   },
+   "sample": "Mistaya",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 135.0,
+   "result": {
+    "cross": 8.13936123279679,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 137.29061004263855,
+    "speed": 12.0,
+    "u": -8.485281374238571,
+    "up": -8.817641335529855,
+    "v": 8.48528137423857
+   },
+   "sample": "Mistaya",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": -0.2797762684421002,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 177.7093899573614,
+    "speed": 7.0,
+    "u": -8.572527594031472e-16,
+    "up": -6.994406711052526,
+    "v": 7.0
+   },
+   "sample": "Mistaya",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 180.0,
+   "result": {
+    "cross": -0.4796164601864574,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 177.70938995736157,
+    "speed": 12.0,
+    "u": -1.4695761589768238e-15,
+    "up": -11.990411504661473,
+    "v": 12.0
+   },
+   "sample": "Mistaya",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": -5.1436241123924145,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 132.70938995736148,
+    "speed": 7.0,
+    "u": 4.949747468305832,
+    "up": -4.747960719131461,
+    "v": 4.949747468305834
+   },
+   "sample": "Mistaya",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 225.0,
+   "result": {
+    "cross": -8.817641335529855,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 132.70938995736148,
+    "speed": 12.0,
+    "u": 8.48528137423857,
+    "up": -8.13936123279679,
+    "v": 8.485281374238571
+   },
+   "sample": "Mistaya",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": -6.994406711052526,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 87.70938995736148,
+    "speed": 7.0,
+    "u": 7.0,
+    "up": 0.27977626844209974,
+    "v": 1.2858791391047208e-15
+   },
+   "sample": "Mistaya",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 270.0,
+   "result": {
+    "cross": -11.990411504661473,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 87.70938995736148,
+    "speed": 12.0,
+    "u": 12.0,
+    "up": 0.47961646018645665,
+    "v": 2.204364238465236e-15
+   },
+   "sample": "Mistaya",
+   "speed": 12.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": -4.747960719131461,
+    "flat": false,
+    "kite_match": true,
+    "off_upslope_deg": 42.70938995736149,
+    "speed": 7.0,
+    "u": 4.949747468305834,
+    "up": 5.1436241123924145,
+    "v": -4.949747468305832
+   },
+   "sample": "Mistaya",
+   "speed": 7.0
+  },
+  {
+   "from_deg": 315.0,
+   "result": {
+    "cross": -8.13936123279679,
+    "flat": false,
+    "kite_match": false,
+    "off_upslope_deg": 42.70938995736149,
+    "speed": 11.999999999999998,
+    "u": 8.485281374238571,
+    "up": 8.817641335529853,
+    "v": -8.485281374238568
+   },
+   "sample": "Mistaya",
+   "speed": 12.0
+  }
+ ],
+ "version": 1
+}
