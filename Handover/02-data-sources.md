@@ -1,6 +1,6 @@
 # 02: Data sources (all verified live on 2026-12-09 unless marked)
 
-No API keys. No backend. Everything below is fetched by the phone over HTTPS. Captured copies of every response shape live in `fixtures/` (see `fixtures/README.md`).
+No API keys. No backend. Everything below is fetched by the phone over HTTPS. Captured copies of every response shape live in `Fixtures.bundle/` (see `Fixtures.bundle/README.md`).
 
 ## A. Forecast wind: Open-Meteo (primary)
 
@@ -46,7 +46,7 @@ GET https://api.open-meteo.com/v1/forecast
   &models=gem_hrdps_continental,gem_regional,gem_global,ecmwf_ifs025
   &forecast_days=7&wind_speed_unit=ms&timezone=GMT
 ```
-- With several models, variable keys get a model suffix: `wind_speed_10m_gem_hrdps_continental`, etc. (see `fixtures/openmeteo/point-bowlake-multimodel.json`). Parse generically: `<var>_<model>`.
+- With several models, variable keys get a model suffix: `wind_speed_10m_gem_hrdps_continental`, etc. (see `Fixtures.bundle/openmeteo/point-bowlake-multimodel.json`). Parse generically: `<var>_<model>`.
 - Note: the point-sheet "upslope" chart must use the **map's** method (IDW from the region's cells, 03 §4) when the point is inside a loaded region, so the chart and the map always agree. Use the point API only for points outside any loaded region, and label it "point forecast (nearest model cell)".
 
 ### A4. `null` means "no data"
@@ -58,7 +58,7 @@ GET https://api.open-meteo.com/data/{meta}/static/meta.json
   meta = cmc_gem_hrdps | ecmwf_ifs025     (verified current)
 → { last_run_initialisation_time, last_run_availability_time, data_end_time, update_interval_seconds, … }  (Unix seconds)
 ```
-**TRAP (verified):** `cmc_gem_rdps/…/meta.json` and `cmc_gem_gdps/…/meta.json` exist but are **frozen at May 2026** while the forecasts themselves are current. Rule: trust a meta file only if `data_end_time` ≥ the last non-null hour in the forecast you received. Otherwise label the run "latest" and use the fetch time as data age. Fixture copies: `fixtures/openmeteo/meta-*.json`.
+**TRAP (verified):** `cmc_gem_rdps/…/meta.json` and `cmc_gem_gdps/…/meta.json` exist but are **frozen at May 2026** while the forecasts themselves are current. Rule: trust a meta file only if `data_end_time` ≥ the last non-null hour in the forecast you received. Otherwise label the run "latest" and use the fetch time as data age. Fixture copies: `Fixtures.bundle/openmeteo/meta-*.json`.
 
 ### A6. Converting to vectors
 `u = −s·sin θ`, `v = −s·cos θ` with θ = `wind_direction_*` (degrees, direction the wind comes FROM, clockwise from north) and s in m/s. Interpolate **u and v**, never speed or direction. Open-Meteo already gives earth-relative directions, so no grid rotation is needed.

@@ -6,7 +6,8 @@
 1. ✅ DONE 2026-12-09: the project lives at `~/Documents/Xcode Projects/LucasInTheWind/LucasInTheWind/` (the **project root**). `CLAUDE.md`, `Handover/` and the git repo were moved there, next to `LucasInTheWind.xcodeproj`. (`~/Claude Code/Project Lucas in the Wind/ios` is a symlink to this folder.)
    - It was created with the **SwiftData** storage template (`Item.swift`). M0 removes that boilerplate; the app needs no SwiftData.
 2. Signing & Capabilities → Team: your paid Apple Developer team (automatic signing).
-3. **Add the fixtures to the app (30 seconds):** in Finder, drag `Handover/fixtures` (in the project root) onto the **LucasInTheWind** group in Xcode's Project navigator. In the dialog choose **"Create folder references"** (a blue folder), tick **only the LucasInTheWind app target**, and leave "Copy items if needed" **unticked**. It must appear as a blue folder named `fixtures`.
+3. **Add the fixtures to the app (30 seconds):** in Finder, drag `Handover/Fixtures.bundle` (in the project root) onto the **LucasInTheWind** group in Xcode's Project navigator. In the dialog choose **"Reference files in place"** (never "Move" or "Copy"), tick **only the LucasInTheWind app target**. It appears as ONE item, `Fixtures.bundle`. Because it is a `.bundle`, Xcode copies it whole with its subfolders, whatever the group/folder option says. (A plain folder gets flattened: 36 terrain tiles share 6 file names and the build fails with "Multiple commands produce".)
+   - To remove it later use **Delete → Remove Reference**, never "Move to Trash" (that deletes the files on disk).
 4. Open the assistant panel and paste the prompt below.
 
 ---

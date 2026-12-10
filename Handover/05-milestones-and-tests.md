@@ -5,11 +5,11 @@ Simulator: **iPhone 18 Pro** (iOS 27.2 runtime, installed). Every milestone ends
 ## M0: Project wiring
 - Remove the SwiftData template boilerplate (`Item.swift`, `modelContainer`, `@Query`); the app uses no SwiftData.
 - Add MapLibre via SPM (exact 7.1.0). Create the folder layout from 04.
-- **Fixtures in the app bundle:** done by the user in Setup step 4 (`00-START-HERE.md`): `Handover/fixtures` is added as a folder reference and appears in the bundle as **`fixtures`** (lowercase, everywhere in code: device file systems are case-sensitive). If it's missing from the bundle, stop and ask the user; don't edit `project.pbxproj` by hand to add it.
+- **Fixtures in the app bundle:** done by the user in Setup step 3 (`00-START-HERE.md`): `Handover/Fixtures.bundle` is referenced in place and lands in the app as **`Fixtures.bundle`** with its subfolders intact (exact case everywhere in code: device file systems are case-sensitive). If it's missing or flattened, stop and ask the user; don't edit the project file by hand.
 - **Unit tests read fixtures and goldens straight from disk** via `#filePath` (e.g. `URL(filePath: #filePath)` → up to the project root, the folder containing `LucasInTheWind.xcodeproj` → `Handover/golden/golden-v1.json`). The simulator runs on the Mac's file system, so no bundle copy is needed for tests.
 - `AppEnvironment`: `.fixtures` when launched with `-UseFixtures YES` (default for UI tests and in DEBUG until M2 is done), else `.live`. **Fixture mode makes zero network requests** (see 04 § Map composition, Fixture style).
 - A `.gitignore` for Xcode (xcuserdata, DerivedData, .DS_Store).
-**Exit test:** a unit test loads every fixture file (from disk via `#filePath`) and asserts that it is non-empty and parses (`region-*.json` are arrays; HRDPS has > 100 cells; 36 terrain PNGs are present). An app-launch test in Fixture mode asserts that `Bundle.main` contains `fixtures/terrain/12`.
+**Exit test:** a unit test loads every fixture file (from disk via `#filePath`) and asserts that it is non-empty and parses (`region-*.json` are arrays; HRDPS has > 100 cells; 36 terrain PNGs are present). An app-launch test in Fixture mode asserts that `Fixtures.bundle/terrain/12/720/1356.png` exists in `Bundle.main` (proves the folder structure survived the copy).
 
 ## M1: SlopeWindMath + goldens (no UI) 🛑 stop and show
 - Implement 03 §1–7 in `Core/` as pure Swift.

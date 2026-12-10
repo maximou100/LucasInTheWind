@@ -284,7 +284,7 @@ HOURS = [0, 6, 12, 24, 47]  # indices into the fixture time axis; 47 is past the
 
 
 def main(handover: str) -> None:
-    fx = os.path.join(handover, "fixtures")
+    fx = os.path.join(handover, "Fixtures.bundle")
     mosaic = TerrainMosaic(os.path.join(fx, "terrain"))
     models = {}
     for key, fname in MODEL_FILES.items():

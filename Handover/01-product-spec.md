@@ -30,7 +30,7 @@
 - Buttons: ★ Favourite · Briefing (M7) · Share (image of the chart card).
 
 ### 3. Spots (tab or sheet)
-- 80 seed spots (`fixtures/spots-seed.json`: name + coordinates only) + user-added pins (long-press the map → name it). Local only, never shared.
+- 80 seed spots (`Fixtures.bundle/spots-seed.json`: name + coordinates only) + user-added pins (long-press the map → name it). Local only, never shared.
 - Search field (plain text; natural-language AI filter in M7).
 - Sorted by distance or by "best next window".
 - Swipe: favourite / delete (user pins only).

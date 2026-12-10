@@ -15,7 +15,7 @@ You are building **Lucas in the Wind**, a personal-use iPhone app that maps whet
 - **Golden tests are the oracle.** `Handover/golden/golden-v1.json` was produced by `Handover/tools/reference_slopewind.py` from the real fixtures. The Swift `SlopeWindMath` must reproduce it within the stated tolerances. Never edit the golden file or loosen a tolerance to make a test pass; fix the Swift.
 - **Missing is not zero.** `null` in model data means "no data" (past the model horizon). It must never become 0 m/s.
 - **Numbers come from data, never from the LLM.** On-device AI only phrases facts it was given; a validator rejects any number or name not in the facts (see `04-architecture.md` §AI).
-- **Everything runs in the simulator.** The app has a Fixture data mode (`-UseFixtures YES` launch argument, the default for UI tests) that reads `Handover/fixtures/` (added to the app as a blue folder reference named `fixtures` during Setup) and uses a bundled offline map style, so it makes zero network requests and runs deterministically.
+- **Everything runs in the simulator.** The app has a Fixture data mode (`-UseFixtures YES` launch argument, the default for UI tests) that reads `Handover/Fixtures.bundle` (added to the app target during Setup; Xcode copies a `.bundle` as ONE item with its folders intact) and uses a bundled offline map style, so it makes zero network requests and runs deterministically.
 - **Commit after every milestone** (git is initialized in this folder). A crash should cost at most one milestone.
 - Swift 6 strict concurrency, SwiftUI, iOS 27 deployment target, no third-party dependencies except **MapLibre Native 7.1.0** via SPM.
 

@@ -8,8 +8,8 @@
 | `LucasInTheWindUITests` | XCUITest in Fixture mode: launch → map renders → scrub → tap → sheet |
 | `WindWidget` (M6) | WidgetKit extension; reads the App Group timeline only |
 
-Capabilities: **App Groups** (`group.com.leclercq.LucasInTheWind`), **Background Modes → Background fetch**, Location When-In-Use. No push, no iCloud.
-Info.plist: `NSLocationWhenInUseUsageDescription` = "Shows your position on the map and finds nearby spots. Your location never leaves this iPhone." Register BG task id `com.leclercq.LucasInTheWind.refresh`.
+Capabilities: **App Groups** (`group.<PRODUCT_BUNDLE_IDENTIFIER>`; the project's real bundle id is `Max-Leclercq.LucasInTheWind`, keep it), **Background Modes → Background fetch**, Location When-In-Use. No push, no iCloud.
+Info.plist: `NSLocationWhenInUseUsageDescription` = "Shows your position on the map and finds nearby spots. Your location never leaves this iPhone." Register BG task id `<PRODUCT_BUNDLE_IDENTIFIER>.refresh`. Derive every identifier from the bundle id; never hard-code `com.leclercq`.
 
 ## Source layout (folders inside the app target; split into local Swift packages if you prefer)
 ```
@@ -20,7 +20,7 @@ Core/        SlopeWindMath.swift   (pure functions, §03; no UIKit/MapLibre impo
 Data/        OpenMeteoClient.swift (region bbox + point + meta; parsing)
              TerrainTileClient.swift (terrarium fetch + raw-byte decode)
              ForecastStore.swift   (actor: memory + disk cache, refresh policy, budget)
-             FixtureSource.swift   (reads bundled Handover/fixtures)
+             FixtureSource.swift   (reads Fixtures.bundle from the app bundle)
              DataSource.swift      (protocol ForecastSource & TerrainSource; Live vs Fixture)
 Render/      RegionTextures.swift  (IDW resample → wind texture; terrain → slope texture)
              SlopeWindKernel.metal (compute kernel, §03 §8–9)
@@ -30,7 +30,8 @@ UI/          MapScreen, Scrubber, ModelPicker, Legend, PointSheet (Swift Charts)
 System/      AppIntents.swift, Spotlight.swift, BackgroundRefresh.swift, Notifications.swift, WidgetTimelineWriter.swift
 AI/          BriefingService.swift, NLFilterService.swift, OutputValidator.swift, Templates.swift
 Resources/   FixtureStyle.json (offline MapLibre style for Fixture mode; see Map composition)
-(bundle)     fixtures/  ← blue folder reference to Handover/fixtures, added by the user in Setup; lowercase name
+(bundle)     Fixtures.bundle/  ← Handover/Fixtures.bundle, referenced in place by the user in Setup; open with
+             Bundle(url: Bundle.main.url(forResource: "Fixtures", withExtension: "bundle")!)
 ```
 
 ## Key types (sketch: refine as needed, keep the names)
@@ -76,7 +77,7 @@ protocol TerrainSource: Sendable { func tile(z: Int, x: Int, y: Int) async throw
 ## Map composition (MapLibre Native 7.1.0)
 - SPM: `https://github.com/maplibre/maplibre-gl-native-distribution`, **exact version 7.1.0**, product `MapLibre` (verified: Package.swift points at `ios-v7.1.0` `MapLibre.dynamic.xcframework`).
 - **Live style:** `https://tiles.openfreemap.org/styles/liberty`.
-- **Fixture style (zero network):** `Resources/FixtureStyle.json`, a minimal MapLibre style with one `background` layer (`#EDEBE6`) and no remote sources, `glyphs`/`sprite` omitted, no symbol layers. At runtime, add a `raster-dem` source whose tile template is the **`file://` URL of the bundled `fixtures/terrain/{z}/{x}/{y}.png`**, with `maxzoom` 12 (MapLibre overzooms beyond 12). If MapLibre refuses `file://` tile templates in this version, drop the hillshade in Fixture mode (background only) and note it; never fall back to the network. Insert our layers above the background instead of "below the first symbol layer" (there is none).
+- **Fixture style (zero network):** `Resources/FixtureStyle.json`, a minimal MapLibre style with one `background` layer (`#EDEBE6`) and no remote sources, `glyphs`/`sprite` omitted, no symbol layers. At runtime, add a `raster-dem` source whose tile template is the **`file://` URL of `Fixtures.bundle/terrain/{z}/{x}/{y}.png` inside the app bundle**, with `maxzoom` 12 (MapLibre overzooms beyond 12). If MapLibre refuses `file://` tile templates in this version, drop the hillshade in Fixture mode (background only) and note it; never fall back to the network. Insert our layers above the background instead of "below the first symbol layer" (there is none).
 - On `didFinishLoading style` (both styles), add:
   1. `MLNRasterDEMSource` "terrain-dem" with the terrarium tile URL (encoding **terrarium**), plus an `MLNHillshadeStyleLayer` below the first symbol layer.
   2. `MLNImageSource` "slopewind" (region corners) + `MLNRasterStyleLayer` above the hillshade, below roads/labels.
