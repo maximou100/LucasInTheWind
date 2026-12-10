@@ -9,11 +9,11 @@ import SwiftUI
 
 @main
 struct LucasInTheWindApp: App {
-    private let environment = AppEnvironment.current
+    @State private var app = AppModel(environment: AppEnvironment.current)
 
     var body: some Scene {
         WindowGroup {
-            ContentView(environment: environment)
+            ContentView(app: app)
         }
     }
 }

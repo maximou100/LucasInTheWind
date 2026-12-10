@@ -115,4 +115,65 @@ final class LucasInTheWindUITests: XCTestCase {
         scrolled.lifetime = .keepAlways
         add(scrolled)
     }
+
+    /// M5 exit test: a favourite set in the Spots list is still there after the app is relaunched.
+    @MainActor
+    func testFavouritesPersistAcrossRelaunch() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UseFixtures", "YES", "-ResetLocalData", "YES"]
+        app.launch()
+
+        let spot = try openSpotsAndFind("Bow Lake", id: "spot.bow-lake-and-bow-glacier-flats", in: app)
+        XCTAssertNotEqual(spot.value as? String, "favourite")
+        spot.swipeRight()
+        app.buttons["Favourite"].firstMatch.tap()
+        XCTAssertEqual(spot.value as? String, "favourite")
+        attachScreenshot(of: app, named: "Spots list after favouriting")
+
+        app.terminate()
+        app.launchArguments = ["-UseFixtures", "YES"]
+        app.launch()
+        let relaunched = try openSpotsAndFind("Bow Lake", id: "spot.bow-lake-and-bow-glacier-flats", in: app)
+        XCTAssertEqual(relaunched.value as? String, "favourite", "the favourite did not survive a relaunch")
+    }
+
+    @MainActor
+    private func openSpotsAndFind(_ query: String, id: String, in app: XCUIApplication) throws -> XCUIElement {
+        let button = app.buttons["spotsButton"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText(query)
+        let row = app.buttons[id]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "\(id) not found")
+        return row
+    }
+
+    /// Regions screen: the active region, its size and the storage footer (downloads are Live-only).
+    @MainActor
+    func testRegionsScreenShowsRegionsAndStorage() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UseFixtures", "YES", "-ResetLocalData", "YES"]
+        app.launch()
+        let map = app.descendants(matching: .any)["map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 10))
+        _ = try waitForOverlay(on: map, prefix: "overlay:hrdps:")
+        attachScreenshot(of: app, named: "Map with spot markers")
+
+        app.buttons["regionsButton"].tap()
+        let bow = app.buttons["region.bow-summit"]
+        XCTAssertTrue(bow.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["storageFooter"].exists)
+        attachScreenshot(of: app, named: "Regions")
+    }
+
+    @MainActor
+    private func attachScreenshot(of app: XCUIApplication, named name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
 }

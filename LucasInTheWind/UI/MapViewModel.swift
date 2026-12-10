@@ -14,6 +14,8 @@ struct PointSelection: Identifiable, Equatable, Sendable {
     let id = UUID()
     let lat: Double
     let lon: Double
+    /// Set when the tap was on a spot (or a spot was picked from the list).
+    var spotID: String?
 }
 
 /// Identifies one overlay image: model, hour and drawing settings.
@@ -34,8 +36,10 @@ final class MapViewModel {
     }
 
     let environment: AppEnvironment
-    let region: Region
+    private(set) var region: Region
     let mapConfiguration: MapConfiguration?
+    /// Centre of the visible map, for "new region here" and distances.
+    var cameraCentre: (lat: Double, lon: Double)?
 
     var model: ModelID = .hrdps
     var settings = OverlaySettings()
@@ -65,17 +69,44 @@ final class MapViewModel {
     @ObservationIgnored private var windGrids: [WindGridKey: WindGrid] = [:]
     @ObservationIgnored private var prefetchTask: Task<Void, Never>?
     @ObservationIgnored private var mosaic: TerrainMosaic?
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private let clock: @Sendable () -> Date
 
     private struct WindGridKey: Hashable {
         let model: ModelID
         let time: Date
     }
 
-    init(environment: AppEnvironment, sources: DataSources, region: Region = .bowSummit) {
+    /// `now` overrides the environment's clock (tests).
+    init(environment: AppEnvironment, sources: DataSources, region: Region = .bowSummit,
+         now: (@Sendable () -> Date)? = nil) {
         self.environment = environment
         self.sources = sources
         self.region = region
         self.mapConfiguration = MapConfiguration.make(for: environment, region: region)
+        self.clock = now ?? { environment.now() }
+    }
+
+    /// Switches the map to another region: drops everything derived from the old one.
+    /// The screen's `.task(id: region.id)` then calls `load()`.
+    func show(region newRegion: Region) {
+        guard newRegion.id != region.id else { return }
+        loadTask?.cancel()
+        prefetchTask?.cancel()
+        loadTask = nil
+        region = newRegion
+        forecasts = [:]
+        timeline = []
+        tileRange = nil
+        renderer = nil
+        mosaic = nil
+        overlay = nil
+        overlayState = .loading
+        loadError = nil
+        hourIndex = 0
+        cache = OverlayCache()
+        noDataKeys = []
+        windGrids = [:]
     }
 
     // MARK: Derived state
@@ -118,7 +149,7 @@ final class MapViewModel {
     }
 
     var dataAge: TimeInterval? {
-        forecasts[model].map { environment.now().timeIntervalSince($0.fetchedAt) }
+        forecasts[model].map { clock().timeIntervalSince($0.fetchedAt) }
     }
 
     var dataAgeText: String {
@@ -136,11 +167,20 @@ final class MapViewModel {
 
     // MARK: Loading
 
+    /// Loads the current region once; concurrent callers share the same work.
     func load() async {
+        if let loadTask { return await loadTask.value }
+        let task = Task { await performLoad() }
+        loadTask = task
+        await task.value
+    }
+
+    private func performLoad() async {
+        let region = self.region
         let range = TileRange.covering(region.bounds, zoom: SlopeWindMath.terrainZoom)
         tileRange = range
         do {
-            let region = self.region, source = sources.forecast
+            let source = sources.forecast
             var loaded: [ModelID: RegionForecast] = [:]
             await withTaskGroup(of: (ModelID, RegionForecast?).self) { group in
                 for model in ModelID.allCases {
@@ -157,11 +197,17 @@ final class MapViewModel {
             let field = await Self.buildField(mosaic: mosaic, range: range)
             let renderer = try OverlayRenderer()
             try await renderer.setTerrain(field)
+            // The user may have switched region meanwhile.
+            guard region.id == self.region.id, !Task.isCancelled else { return }
             self.renderer = renderer
 
-            timeline = Self.timeline(from: Array(forecasts.values), now: environment.now())
+            timeline = Self.timeline(from: Array(forecasts.values), now: clock())
             hourIndex = 0
-            if forecasts.isEmpty { loadError = "No forecast could be loaded." }
+            if forecasts.isEmpty {
+                loadError = environment == .fixtures && region.id != Region.bowSummit.id
+                    ? "Fixture data covers Bow Summit only."
+                    : "No forecast could be loaded."
+            }
             log.info("Loaded \(self.forecasts.count) models, \(self.timeline.count) hours, terrain \(field.width)×\(field.height)")
         } catch {
             loadError = error.localizedDescription
@@ -260,8 +306,8 @@ final class MapViewModel {
 
     // MARK: Point forecast
 
-    func selectPoint(lat: Double, lon: Double) {
-        pointSelection = PointSelection(lat: lat, lon: lon)
+    func selectPoint(lat: Double, lon: Double, spotID: String? = nil) {
+        pointSelection = PointSelection(lat: lat, lon: lon, spotID: spotID)
     }
 
     /// Index of the map's selected hour in a point forecast's time axis.
@@ -272,13 +318,15 @@ final class MapViewModel {
     /// Inside the loaded region: the map's own IDW path, so chart and map agree.
     /// Outside: the point API (nearest model cell), labelled as such.
     func pointForecast(lat: Double, lon: Double) async throws -> PointForecast {
+        // A point picked right after a region switch waits for that region's data.
+        await loadTask?.value
         let terrain = await terrainSample(lat: lat, lon: lon)
         if region.bounds.contains(lat: lat, lon: lon), !forecasts.isEmpty {
             return PointForecast.fromRegion(lat: lat, lon: lon, forecasts: forecasts, terrain: terrain,
                                             times: timeline, filter: settings.filter)
         }
         let series = try await sources.forecast.point(lat: lat, lon: lon)
-        let start = timeline.first ?? Date(timeIntervalSince1970: (environment.now().timeIntervalSince1970 / 3600).rounded(.down) * 3600)
+        let start = timeline.first ?? Date(timeIntervalSince1970: (clock().timeIntervalSince1970 / 3600).rounded(.down) * 3600)
         return PointForecast.fromPointAPI(lat: lat, lon: lon, series: series, terrain: terrain,
                                           from: start, filter: settings.filter)
     }

@@ -1,0 +1,133 @@
+//
+//  AppModel.swift
+//  LucasInTheWind
+//
+
+import Foundation
+import Observation
+
+/// Offline downloads with the storage cap (01 §4: default 1 GB, LRU eviction of non-favourite regions).
+@MainActor
+@Observable
+final class OfflineManager {
+    static let defaultCapBytes: Int64 = 1_000_000_000
+
+    let regions: RegionsStore
+    var capBytes = OfflineManager.defaultCapBytes
+    private(set) var progress: [String: Double] = [:]
+    private(set) var errors: [String: String] = [:]
+    @ObservationIgnored private let downloader: OfflineDownloader?
+    @ObservationIgnored private let includesBasemap: Bool
+
+    init(regions: RegionsStore, downloader: OfflineDownloader?, includesBasemap: Bool) {
+        self.regions = regions
+        self.downloader = downloader
+        self.includesBasemap = includesBasemap
+    }
+
+    /// Downloads are a Live-mode feature; Fixture data is bundled.
+    var isAvailable: Bool { downloader != nil }
+
+    func estimate(_ region: Region) -> DownloadEstimate {
+        OfflinePlan.estimate(region, includeBasemap: includesBasemap)
+    }
+
+    func isDownloading(_ id: String) -> Bool { progress[id] != nil }
+
+    func download(_ id: String) async {
+        guard let record = regions.record(id) else { return }
+        errors[id] = nil
+        guard let downloader else {
+            errors[id] = OfflineError.unavailableInFixtureMode.localizedDescription
+            return
+        }
+        let estimate = estimate(record.region).total
+        let alreadyUsed = record.download?.bytes ?? 0
+        guard let evictions = OfflinePlan.evictions(records: regions.records, keeping: id,
+                                                    needed: estimate - alreadyUsed, cap: capBytes) else {
+            errors[id] = OfflineError.overStorageCap(neededBytes: estimate, capBytes: capBytes).localizedDescription
+            return
+        }
+        for evicted in evictions {
+            await removeDownload(evicted)
+        }
+
+        progress[id] = 0
+        defer { progress[id] = nil }
+        do {
+            let bytes = try await downloader.download(record.region) { fraction in
+                Task { @MainActor in
+                    if self.progress[id] != nil { self.progress[id] = fraction }
+                }
+            }
+            regions.setDownload(id, DownloadRecord(date: Date(), bytes: bytes, estimatedBytes: estimate))
+        } catch {
+            errors[id] = error.localizedDescription
+        }
+    }
+
+    func removeDownload(_ id: String) async {
+        guard let record = regions.record(id), let downloader else { return }
+        let others = regions.records.filter { $0.id != id && ($0.download != nil || $0.id == regions.activeID) }
+        await downloader.removeDownload(record.region, keeping: others.map(\.region))
+        regions.setDownload(id, nil)
+    }
+}
+
+/// Everything the app shares for one launch.
+@MainActor
+@Observable
+final class AppModel {
+    let environment: AppEnvironment
+    let map: MapViewModel
+    let spots: SpotsStore
+    let regions: RegionsStore
+    let offline: OfflineManager
+
+    init(environment: AppEnvironment) {
+        if environment == .fixtures { AppPaths.resetFixtureDataIfRequested() }
+        let dataDirectory = AppPaths.dataDirectory(for: environment)
+        let sources = DataSources.make(for: environment)
+        self.environment = environment
+        regions = RegionsStore(directory: dataDirectory)
+        spots = SpotsStore(directory: dataDirectory, seed: SpotsStore.bundledSeed())
+        map = MapViewModel(environment: environment, sources: sources, region: regions.active)
+
+        var downloader: OfflineDownloader?
+        if environment == .live, let forecastStore = sources.forecastStore, let terrainStore = sources.terrainStore {
+            downloader = OfflineDownloader(
+                forecastStore: forecastStore, terrainStore: terrainStore, packs: MapLibrePackStore(),
+                forecastDirectory: AppPaths.cacheDirectory.appending(path: "forecast", directoryHint: .isDirectory),
+                basemapStyleURL: MapConfiguration.liveStyleURL, demTemplate: MapConfiguration.liveDEMTemplate,
+                scratchDirectory: AppPaths.cacheDirectory.appending(path: "offline", directoryHint: .isDirectory))
+        }
+        offline = OfflineManager(regions: regions, downloader: downloader, includesBasemap: environment == .live)
+    }
+
+    func open(regionID: String) {
+        regions.activate(regionID)
+        map.show(region: regions.active)
+    }
+
+    /// Shows a spot's forecast, switching to (or creating) a region that contains it.
+    func show(_ spot: Spot) {
+        if let region = regions.region(containingLat: spot.lat, lon: spot.lon) {
+            if region.id != regions.activeID { open(regionID: region.id) }
+        } else {
+            let region = Region.around(lat: spot.lat, lon: spot.lon, id: "region-\(spot.id)", name: spot.name)
+            regions.add(region)
+            open(regionID: region.id)
+        }
+        map.selectPoint(lat: spot.lat, lon: spot.lon, spotID: spot.id)
+    }
+
+    /// A 40 × 40 km region centred on the visible map.
+    func addRegionAtMapCentre() {
+        let centre = map.cameraCentre ?? map.region.centre
+        let id = "region-\(UUID().uuidString.prefix(8).lowercased())"
+        let name = String(format: "Region at %.2f, %.2f", centre.lat, centre.lon)
+        let region = Region.around(lat: centre.lat, lon: centre.lon, id: id, name: name)
+        regions.add(region)
+        open(regionID: region.id)
+    }
+}

@@ -59,6 +59,9 @@ enum AppPaths {
 struct DataSources: Sendable {
     let forecast: any ForecastSource
     let terrain: any TerrainSource
+    /// The live stores (nil in Fixture mode), shared with the offline downloader.
+    var forecastStore: ForecastStore?
+    var terrainStore: TerrainTileStore?
 
     static func make(for environment: AppEnvironment) -> DataSources {
         switch environment {
@@ -67,14 +70,19 @@ struct DataSources: Sendable {
             let root = FixtureBundle.url()
             return DataSources(forecast: FixtureForecastSource(root: root), terrain: FixtureTerrainSource(root: root))
         case .live:
-            let cache = AppPaths.cacheDirectory
-            let session = URLSession.shared
-            return DataSources(
-                forecast: ForecastStore(client: OpenMeteoClient(transport: session),
-                                        directory: cache.appending(path: "forecast", directoryHint: .isDirectory)),
-                terrain: TerrainTileStore(transport: session,
-                                          directory: cache.appending(path: "terrain", directoryHint: .isDirectory))
-            )
+            return live(transport: URLSession.shared, cacheDirectory: AppPaths.cacheDirectory)
         }
+    }
+
+    /// Network + disk cache. `cacheDirectory` holds `forecast/` and `terrain/`.
+    static func live(transport: any HTTPTransport, cacheDirectory: URL,
+                     clock: @escaping @Sendable () -> Date = { Date() }) -> DataSources {
+        let forecastStore = ForecastStore(client: OpenMeteoClient(transport: transport),
+                                          directory: cacheDirectory.appending(path: "forecast", directoryHint: .isDirectory),
+                                          clock: clock)
+        let terrainStore = TerrainTileStore(transport: transport,
+                                            directory: cacheDirectory.appending(path: "terrain", directoryHint: .isDirectory))
+        return DataSources(forecast: forecastStore, terrain: terrainStore,
+                           forecastStore: forecastStore, terrainStore: terrainStore)
     }
 }

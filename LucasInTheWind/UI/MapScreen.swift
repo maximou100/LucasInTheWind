@@ -8,14 +8,18 @@ import SwiftUI
 
 /// The home screen: slope-wind map with model picker, mode toggle, scrubber, legend and data age (01 §1).
 struct MapScreen: View {
-    @State private var viewModel: MapViewModel
+    let app: AppModel
+    @State private var showingSpots = false
+    @State private var showingRegions = false
+    @State private var pendingPin: CLLocationCoordinate2D?
+    @State private var pinName = ""
 
-    init(environment: AppEnvironment) {
-        _viewModel = State(initialValue: MapViewModel(environment: environment,
-                                                      sources: .make(for: environment)))
+    private var spotMarkers: [SpotMarker] {
+        app.spots.all.map { SpotMarker(id: $0.id, lat: $0.lat, lon: $0.lon, isFavourite: app.spots.isFavourite($0.id)) }
     }
 
     var body: some View {
+        @Bindable var viewModel = app.map
         ZStack {
             if let configuration = viewModel.mapConfiguration {
                 SlopeWindMapView(configuration: configuration, overlay: viewModel.overlay,
@@ -24,7 +28,16 @@ struct MapScreen: View {
                                  selection: viewModel.pointSelection.map {
                                      CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon)
                                  },
-                                 onTap: { viewModel.selectPoint(lat: $0.latitude, lon: $0.longitude) })
+                                 onTap: { coordinate, spotID in
+                                     viewModel.selectPoint(lat: coordinate.latitude, lon: coordinate.longitude, spotID: spotID)
+                                 },
+                                 onLongPress: { coordinate in
+                                     pinName = ""
+                                     pendingPin = coordinate
+                                 },
+                                 onCameraChange: { viewModel.cameraCentre = ($0.latitude, $0.longitude) },
+                                 spots: spotMarkers,
+                                 region: viewModel.region)
                     .ignoresSafeArea()
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Slope wind map")
@@ -36,10 +49,17 @@ struct MapScreen: View {
             }
         }
         .safeAreaInset(edge: .top) {
-            TopBar(viewModel: viewModel)
+            TopBar(viewModel: viewModel, showingSpots: $showingSpots, showingRegions: $showingRegions)
         }
         .safeAreaInset(edge: .bottom) {
             VStack(alignment: .leading, spacing: 8) {
+                if let error = viewModel.loadError {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .padding(8)
+                        .background(.regularMaterial, in: Capsule())
+                        .accessibilityIdentifier("loadError")
+                }
                 HStack(alignment: .bottom) {
                     LegendChip(mode: viewModel.settings.mode, kiteFilterOn: viewModel.settings.kiteFilterOn)
                     Spacer()
@@ -51,11 +71,32 @@ struct MapScreen: View {
             .padding(.bottom, 4)
         }
         .sheet(item: $viewModel.pointSelection) { selection in
-            PointSheet(viewModel: viewModel, selection: selection)
+            PointSheet(viewModel: viewModel, spots: app.spots, selection: selection)
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         }
-        .task { await viewModel.load() }
+        .sheet(isPresented: $showingSpots) {
+            SpotsScreen(app: app) { spot in
+                showingSpots = false
+                app.show(spot)
+            }
+        }
+        .sheet(isPresented: $showingRegions) {
+            RegionsScreen(app: app) { showingRegions = false }
+        }
+        .alert("Add spot here", isPresented: Binding(get: { pendingPin != nil }, set: { if !$0 { pendingPin = nil } })) {
+            TextField("Name", text: $pinName)
+            Button("Add") {
+                if let pin = pendingPin {
+                    app.spots.addPin(name: pinName, lat: pin.latitude, lon: pin.longitude)
+                }
+                pendingPin = nil
+            }
+            Button("Cancel", role: .cancel) { pendingPin = nil }
+        } message: {
+            Text("Your spots stay on this iPhone.")
+        }
+        .task(id: viewModel.region.id) { await viewModel.load() }
         // A new selection cancels the stale render (SwiftUI cancels the previous task).
         .task(id: viewModel.overlayRequest) { await viewModel.refreshOverlay() }
         .task(id: viewModel.isPlaying) {
@@ -75,6 +116,8 @@ struct MapScreen: View {
 
 private struct TopBar: View {
     @Bindable var viewModel: MapViewModel
+    @Binding var showingSpots: Bool
+    @Binding var showingRegions: Bool
 
     var body: some View {
         VStack(spacing: 8) {
@@ -95,6 +138,18 @@ private struct TopBar: View {
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("modePicker")
 
+                Button { showingSpots = true } label: {
+                    Image(systemName: "mappin.and.ellipse").frame(width: 32, height: 30)
+                }
+                .accessibilityLabel("Spots")
+                .accessibilityIdentifier("spotsButton")
+
+                Button { showingRegions = true } label: {
+                    Image(systemName: "square.dashed").frame(width: 32, height: 30)
+                }
+                .accessibilityLabel("Regions")
+                .accessibilityIdentifier("regionsButton")
+
                 Menu {
                     Toggle("Kite filter", isOn: $viewModel.settings.kiteFilterOn)
                     Toggle("Hillshade", isOn: $viewModel.hillshadeOn)
@@ -105,7 +160,7 @@ private struct TopBar: View {
                     }
                 } label: {
                     Image(systemName: "square.3.layers.3d")
-                        .frame(width: 36, height: 30)
+                        .frame(width: 32, height: 30)
                 }
                 .accessibilityLabel("Layers")
             }
@@ -121,6 +176,10 @@ private struct StatusChips: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
+            Text(viewModel.region.name)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("regionName")
             if viewModel.environment == .fixtures {
                 let intact = FixtureBundle.isIntact()
                 HStack(spacing: 4) {

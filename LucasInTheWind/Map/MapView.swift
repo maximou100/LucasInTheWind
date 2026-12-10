@@ -36,6 +36,14 @@ struct MapConfiguration: Equatable {
     }
 }
 
+/// A spot drawn on the map.
+struct SpotMarker: Equatable, Sendable {
+    let id: String
+    let lat: Double
+    let lon: Double
+    let isFavourite: Bool
+}
+
 /// MLNMapView with the hillshade and the slope-wind image overlay.
 struct SlopeWindMapView: UIViewRepresentable {
     let configuration: MapConfiguration
@@ -45,8 +53,16 @@ struct SlopeWindMapView: UIViewRepresentable {
     let overlayOpacity: Double
     /// The tapped point whose sheet is open (shown as a marker).
     var selection: CLLocationCoordinate2D?
-    /// Called with the coordinate of a single tap.
-    var onTap: (CLLocationCoordinate2D) -> Void = { _ in }
+    /// Called with the coordinate of a single tap, and the spot's id when a spot marker was tapped.
+    var onTap: (CLLocationCoordinate2D, String?) -> Void = { _, _ in }
+    /// Called with the coordinate of a long press ("Add spot here").
+    var onLongPress: (CLLocationCoordinate2D) -> Void = { _ in }
+    /// Called with the map centre after the camera stops moving.
+    var onCameraChange: (CLLocationCoordinate2D) -> Void = { _ in }
+    /// Spots drawn as markers.
+    var spots: [SpotMarker] = []
+    /// The region to frame; the camera moves when its id changes.
+    var region: Region? = nil
 
     func makeCoordinator() -> MapCoordinator {
         MapCoordinator(configuration: configuration)
@@ -67,7 +83,11 @@ struct SlopeWindMapView: UIViewRepresentable {
 
     func updateUIView(_ map: MLNMapView, context: Context) {
         context.coordinator.onTap = onTap
+        context.coordinator.onLongPress = onLongPress
+        context.coordinator.onCameraChange = onCameraChange
         context.coordinator.showSelection(selection)
+        context.coordinator.frame(region)
+        context.coordinator.showSpots(spots)
         context.coordinator.update(overlay: overlay, tileRange: tileRange,
                                    hillshadeOn: hillshadeOn, overlayOpacity: overlayOpacity)
     }
@@ -80,11 +100,17 @@ final class MapCoordinator: NSObject {
         static let hillshade = "terrain-hillshade"
         static let overlaySource = "slopewind"
         static let overlayLayer = "slopewind-layer"
+        static let spotsSource = "spots"
+        static let spotsLayer = "spots-layer"
     }
 
     weak var mapView: MLNMapView?
-    var onTap: (CLLocationCoordinate2D) -> Void = { _ in }
+    var onTap: (CLLocationCoordinate2D, String?) -> Void = { _, _ in }
+    var onLongPress: (CLLocationCoordinate2D) -> Void = { _ in }
+    var onCameraChange: (CLLocationCoordinate2D) -> Void = { _ in }
     private var selectionMarker: MLNPointAnnotation?
+    private var spots: [SpotMarker] = []
+    private var framedRegionID: String?
     private let configuration: MapConfiguration
     private var styleLoaded = false
     private var cameraPlaced = false
@@ -115,11 +141,64 @@ final class MapCoordinator: NSObject {
             }
         }
         map.addGestureRecognizer(tap)
+        map.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:))))
     }
 
     @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
         guard recognizer.state == .ended, let map = mapView else { return }
-        onTap(map.convert(recognizer.location(in: map), toCoordinateFrom: map))
+        let point = recognizer.location(in: map)
+        // A finger-sized box around the tap finds spot markers.
+        let box = CGRect(x: point.x - 16, y: point.y - 16, width: 32, height: 32)
+        let spotID = map.visibleFeatures(in: box, styleLayerIdentifiers: [ID.spotsLayer])
+            .compactMap { $0.attribute(forKey: "id") as? String }.first
+        if let spotID, let spot = spots.first(where: { $0.id == spotID }) {
+            onTap(CLLocationCoordinate2D(latitude: spot.lat, longitude: spot.lon), spotID)
+        } else {
+            onTap(map.convert(point, toCoordinateFrom: map), nil)
+        }
+    }
+
+    @objc private func handleLongPress(_ recognizer: UILongPressGestureRecognizer) {
+        guard recognizer.state == .began, let map = mapView else { return }
+        onLongPress(map.convert(recognizer.location(in: map), toCoordinateFrom: map))
+    }
+
+    /// Moves the camera to a region the first time its id is seen.
+    func frame(_ region: Region?) {
+        guard let region, region.id != framedRegionID, styleLoaded, let map = mapView else { return }
+        framedRegionID = region.id
+        let b = region.bounds
+        map.setVisibleCoordinateBounds(
+            MLNCoordinateBoundsMake(CLLocationCoordinate2D(latitude: b.south, longitude: b.west),
+                                    CLLocationCoordinate2D(latitude: b.north, longitude: b.east)),
+            edgePadding: UIEdgeInsets(top: 110, left: 12, bottom: 220, right: 12), animated: true, completionHandler: nil)
+    }
+
+    /// Spots as a circle layer above the overlay (favourites in gold). No glyphs needed, so it works offline.
+    func showSpots(_ markers: [SpotMarker]) {
+        guard markers != spots || styleLoaded && mapView?.style?.source(withIdentifier: ID.spotsSource) == nil else { return }
+        spots = markers
+        guard styleLoaded, let style = mapView?.style else { return }
+        let features = markers.map { marker -> MLNPointFeature in
+            let feature = MLNPointFeature()
+            feature.coordinate = CLLocationCoordinate2D(latitude: marker.lat, longitude: marker.lon)
+            feature.attributes = ["id": marker.id, "favourite": marker.isFavourite]
+            return feature
+        }
+        if let source = style.source(withIdentifier: ID.spotsSource) as? MLNShapeSource {
+            source.shape = MLNShapeCollectionFeature(shapes: features)
+        } else {
+            let source = MLNShapeSource(identifier: ID.spotsSource, features: features, options: nil)
+            style.addSource(source)
+            let layer = MLNCircleStyleLayer(identifier: ID.spotsLayer, source: source)
+            layer.circleRadius = NSExpression(forConstantValue: 6)
+            layer.circleColor = NSExpression(forConditional: NSPredicate(format: "favourite == YES"),
+                                             trueExpression: NSExpression(forConstantValue: UIColor.systemYellow),
+                                             falseExpression: NSExpression(forConstantValue: UIColor.white))
+            layer.circleStrokeColor = NSExpression(forConstantValue: UIColor.darkGray)
+            layer.circleStrokeWidth = NSExpression(forConstantValue: 1.5)
+            style.addLayer(layer)
+        }
     }
 
     func showSelection(_ coordinate: CLLocationCoordinate2D?) {
@@ -199,15 +278,23 @@ final class MapCoordinator: NSObject {
             mapView.setVisibleCoordinateBounds(bounds, edgePadding: UIEdgeInsets(top: 110, left: 12, bottom: 220, right: 12),
                                                animated: false, completionHandler: nil)
             cameraPlaced = true
+            framedRegionID = nil
         }
         styleLoaded = true
         shownHash = nil
         apply()
+        let pending = spots
+        spots = []
+        showSpots(pending)
     }
 }
 
 extension MapCoordinator: @preconcurrency MLNMapViewDelegate {
     func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
         styleDidLoad(style, in: mapView)
+    }
+
+    func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
+        onCameraChange(mapView.centerCoordinate)
     }
 }

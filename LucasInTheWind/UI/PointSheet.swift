@@ -23,13 +23,26 @@ extension ModelID {
 
 struct PointSheet: View {
     let viewModel: MapViewModel
+    let spots: SpotsStore
     let selection: PointSelection
 
     @State private var forecast: PointForecast?
     @State private var placeName: String?
     @State private var errorText: String?
-    @State private var isFavourite = false
+    /// The spot this sheet shows; set when a plain point is saved as a favourite pin.
+    @State private var spotID: String?
     @State private var shareImage: Image?
+
+    init(viewModel: MapViewModel, spots: SpotsStore, selection: PointSelection) {
+        self.viewModel = viewModel
+        self.spots = spots
+        self.selection = selection
+        _spotID = State(initialValue: selection.spotID)
+    }
+
+    private var spot: Spot? { spotID.flatMap(spots.spot(id:)) }
+    private var isFavourite: Bool { spotID.map(spots.isFavourite) ?? false }
+    private var title: String { spot?.name ?? placeName ?? coordinateText }
 
     var body: some View {
         ScrollView {
@@ -55,7 +68,7 @@ struct PointSheet: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(placeName ?? coordinateText)
+            Text(title)
                 .font(.title3.bold())
                 .accessibilityIdentifier("pointTitle")
             if let terrain = forecast?.terrain {
@@ -81,14 +94,19 @@ struct PointSheet: View {
     private var actions: some View {
         HStack {
             Button {
-                isFavourite.toggle()
+                if let spotID {
+                    spots.toggleFavourite(spotID)
+                } else {
+                    // A plain map point becomes a favourite pin.
+                    spotID = spots.addPin(name: title, lat: selection.lat, lon: selection.lon, favourite: true).id
+                }
             } label: {
                 Label(isFavourite ? "Favourite" : "Add to favourites", systemImage: isFavourite ? "star.fill" : "star")
             }
             .accessibilityIdentifier("favouriteButton")
             Spacer()
             if let shareImage {
-                ShareLink(item: shareImage, preview: SharePreview(placeName ?? coordinateText, image: shareImage)) {
+                ShareLink(item: shareImage, preview: SharePreview(title, image: shareImage)) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
             }

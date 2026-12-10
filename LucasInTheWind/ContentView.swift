@@ -8,13 +8,13 @@
 import SwiftUI
 
 struct ContentView: View {
-    let environment: AppEnvironment
+    let app: AppModel
 
     var body: some View {
-        MapScreen(environment: environment)
+        MapScreen(app: app)
     }
 }
 
 #Preview {
-    ContentView(environment: .fixtures)
+    ContentView(app: AppModel(environment: .fixtures))
 }

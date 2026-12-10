@@ -89,3 +89,59 @@ final class Flag: Sendable {
         value.withLock { $0 = true }
     }
 }
+
+extension StubTransport {
+    /// The fixtures plus terrarium tiles (`…/terrarium/z/x/y.png`); tiles outside the fixture reuse one fixture tile.
+    static let fixturesWithTerrain: Responder = { url in
+        if url.path().contains("/terrarium/") {
+            let parts = url.pathComponents.suffix(3)
+            let path = "terrain/" + parts.joined(separator: "/")
+            let file = ProjectPaths.fixtures.appending(path: path)
+            let fallback = ProjectPaths.fixtures.appending(path: "terrain/12/722/1358.png")
+            guard let body = (try? Data(contentsOf: file)) ?? (try? Data(contentsOf: fallback)) else { return nil }
+            return (200, body)
+        }
+        return fixtures(url)
+    }
+}
+
+/// A URLProtocol that fails every request: "the network link is down".
+final class FailingURLProtocol: URLProtocol, @unchecked Sendable {
+    static let attempts = Mutex(0)
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        Self.attempts.withLock { $0 += 1 }
+        client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+    }
+
+    override func stopLoading() {}
+
+    static func session() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [FailingURLProtocol.self]
+        return URLSession(configuration: configuration)
+    }
+}
+
+/// MapLibre packs stand-in: records downloads, reports a fixed size.
+@MainActor
+final class FakePackStore: BasemapPackStore {
+    static let bytesPerPack: Int64 = 2_000_000
+    private(set) var downloads: [(regionID: String, kind: String)] = []
+    private(set) var removed: [String] = []
+
+    nonisolated init() {}
+
+    func download(regionID: String, kind: String, styleURL: URL, bounds: BoundingBox,
+                  zooms: ClosedRange<Int>) async throws -> Int64 {
+        downloads.append((regionID, kind))
+        return Self.bytesPerPack
+    }
+
+    func remove(regionID: String) async {
+        removed.append(regionID)
+    }
+}
