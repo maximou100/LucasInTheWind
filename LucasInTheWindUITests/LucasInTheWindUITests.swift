@@ -76,4 +76,43 @@ final class LucasInTheWindUITests: XCTestCase {
     private func hash(_ value: String) -> String {
         String(value.split(separator: ":").last ?? "")
     }
+
+    /// M4 exit test: tap the map → the point sheet opens → the 3 charts exist with audio-graph descriptors.
+    @MainActor
+    func testTapOpensPointSheetWithChartsAndAudioGraphs() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UseFixtures", "YES"]
+        app.launch()
+
+        let map = app.descendants(matching: .any)["map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 10))
+        _ = try waitForOverlay(on: map, prefix: "overlay:hrdps:")
+        map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+
+        XCTAssertTrue(app.descendants(matching: .any)["pointTitle"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["pointMethod"].waitForExistence(timeout: 30))
+        XCTAssertEqual(app.staticTexts["pointMethod"].label, "Same model cells as the map")
+
+        // Expand to the large detent so every chart is on screen.
+        app.descendants(matching: .any)["pointTitle"].swipeUp()
+        for id in ["chart.speed", "chart.upslope", "chart.direction"] {
+            let chart = app.descendants(matching: .any)[id]
+            XCTAssertTrue(chart.waitForExistence(timeout: 10), "\(id) is missing")
+            let value = chart.value as? String ?? ""
+            XCTAssertTrue(value.hasPrefix("audiograph:4 series"), "\(id) has no audio-graph descriptor: \(value)")
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["agreementRow"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["kiteWindows"].exists)
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Point sheet"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+
+        app.scrollViews["pointSheet"].swipeUp()
+        let scrolled = XCTAttachment(screenshot: app.screenshot())
+        scrolled.name = "Point sheet, scrolled to direction and windows"
+        scrolled.lifetime = .keepAlways
+        add(scrolled)
+    }
 }

@@ -111,6 +111,31 @@ import Testing
         #expect(alpha(1200, 1200) > 0)        // far from it
     }
 
+    /// The grid's fast IDW gives exactly what `SlopeWindMath.idw` gives at every grid point (NaN = nil).
+    @Test(arguments: [(ModelID.hrdps, 0), (.hrdps, 47), (.ecmwf, 30)])
+    func windGridEqualsPointIDW(model: ModelID, hour: Int) throws {
+        let cells = try FixtureData.region(model).cells
+        let range = TileRange.covering(Region.bowSummit.bounds, zoom: 12)
+        let size = 32
+        let grid = WindGrid.idw(cells: cells, hourIndex: hour, range: range, size: size)
+        for j in 0..<size {
+            let gy = Double(range.origin.y) + (Double(j) + 0.5) / Double(size) * Double(range.heightPixels)
+            let lat = WebMercator.latitude(globalPixelY: gy, zoom: 12)
+            for i in 0..<size {
+                let gx = Double(range.origin.x) + (Double(i) + 0.5) / Double(size) * Double(range.widthPixels)
+                let lon = WebMercator.longitude(globalPixelX: gx, zoom: 12)
+                let expected = SlopeWindMath.idw(cells: cells, hourIndex: hour, lat: lat, lon: lon)
+                let u = grid.uv[(j * size + i) * 2], v = grid.uv[(j * size + i) * 2 + 1]
+                if let expected {
+                    #expect(u == Float(expected.u) && v == Float(expected.v), "(\(i), \(j))")
+                } else {
+                    #expect(u.isNaN && v.isNaN, "(\(i), \(j)) should be no data")
+                }
+            }
+        }
+        #expect(grid.hasData == (hour != 47 || model != .hrdps))
+    }
+
     @Test func overlayHashDependsOnTheWind() async throws {
         let renderer = try OverlayRenderer()
         try await renderer.setTerrain(try await Self.bowField())

@@ -9,6 +9,13 @@ import os
 
 private let log = Logger(subsystem: "Max-Leclercq.LucasInTheWind", category: "map")
 
+/// A tapped map location; drives the point sheet.
+struct PointSelection: Identifiable, Equatable, Sendable {
+    let id = UUID()
+    let lat: Double
+    let lon: Double
+}
+
 /// Identifies one overlay image: model, hour and drawing settings.
 struct OverlayKey: Hashable, Sendable {
     let model: ModelID
@@ -36,6 +43,8 @@ final class MapViewModel {
     var hillshadeOn = true
     var overlayOpacity = 0.7
     var isPlaying = false
+    /// The point whose forecast sheet is open.
+    var pointSelection: PointSelection?
 
     private(set) var timeline: [Date] = []
     private(set) var forecasts: [ModelID: RegionForecast] = [:]
@@ -55,6 +64,7 @@ final class MapViewModel {
     @ObservationIgnored private var noDataKeys: Set<OverlayKey> = []
     @ObservationIgnored private var windGrids: [WindGridKey: WindGrid] = [:]
     @ObservationIgnored private var prefetchTask: Task<Void, Never>?
+    @ObservationIgnored private var mosaic: TerrainMosaic?
 
     private struct WindGridKey: Hashable {
         let model: ModelID
@@ -143,6 +153,7 @@ final class MapViewModel {
             forecasts = loaded.compactMapValues { $0 }
 
             let mosaic = try await sources.terrain.mosaic(zoom: range.zoom, xs: range.xs, ys: range.ys)
+            self.mosaic = mosaic
             let field = await Self.buildField(mosaic: mosaic, range: range)
             let renderer = try OverlayRenderer()
             try await renderer.setTerrain(field)
@@ -175,6 +186,9 @@ final class MapViewModel {
         } else if noDataKeys.contains(key) {
             show(nil, for: key, since: start)
         } else {
+            // While the slider is dragged, skip hours that are already superseded.
+            try? await Task.sleep(for: .milliseconds(40))
+            guard !Task.isCancelled else { return }
             overlayState = .loading
             do {
                 let image = try await render(key, with: renderer)
@@ -220,6 +234,7 @@ final class MapViewModel {
             grid = await Self.windGrid(cells: forecast.cells, hourIndex: index, range: tileRange!)
             windGrids[gridKey] = grid
         }
+        if Task.isCancelled { return nil }
         guard let image = try await renderer.render(grid, settings: key.settings) else {
             noDataKeys.insert(key)
             return nil
@@ -241,6 +256,45 @@ final class MapViewModel {
                 _ = try? await self.render(neighbour, with: renderer)
             }
         }
+    }
+
+    // MARK: Point forecast
+
+    func selectPoint(lat: Double, lon: Double) {
+        pointSelection = PointSelection(lat: lat, lon: lon)
+    }
+
+    /// Index of the map's selected hour in a point forecast's time axis.
+    func selectedIndex(in forecast: PointForecast) -> Int? {
+        selectedTime.flatMap { forecast.times.firstIndex(of: $0) }
+    }
+
+    /// Inside the loaded region: the map's own IDW path, so chart and map agree.
+    /// Outside: the point API (nearest model cell), labelled as such.
+    func pointForecast(lat: Double, lon: Double) async throws -> PointForecast {
+        let terrain = await terrainSample(lat: lat, lon: lon)
+        if region.bounds.contains(lat: lat, lon: lon), !forecasts.isEmpty {
+            return PointForecast.fromRegion(lat: lat, lon: lon, forecasts: forecasts, terrain: terrain,
+                                            times: timeline, filter: settings.filter)
+        }
+        let series = try await sources.forecast.point(lat: lat, lon: lon)
+        let start = timeline.first ?? Date(timeIntervalSince1970: (environment.now().timeIntervalSince1970 / 3600).rounded(.down) * 3600)
+        return PointForecast.fromPointAPI(lat: lat, lon: lon, series: series, terrain: terrain,
+                                          from: start, filter: settings.filter)
+    }
+
+    /// Terrain at the point from the loaded mosaic, else from its 3 × 3 tile neighbourhood; `nil` if unavailable.
+    private func terrainSample(lat: Double, lon: Double) async -> TerrainSample? {
+        if let mosaic, let sample = try? SlopeWindMath.terrain(at: lat, lon, mosaic: mosaic) {
+            return sample
+        }
+        let pixel = SlopeWindMath.pixel(lat: lat, lon: lon)
+        let tx = pixel.x / WebMercator.tileSize, ty = pixel.y / WebMercator.tileSize
+        guard let nearby = try? await sources.terrain.mosaic(zoom: SlopeWindMath.terrainZoom,
+                                                             xs: (tx - 1)...(tx + 1), ys: (ty - 1)...(ty + 1)) else {
+            return nil
+        }
+        return try? SlopeWindMath.terrain(at: lat, lon, mosaic: nearby)
     }
 
     // MARK: Off-main-actor work

@@ -43,6 +43,10 @@ struct SlopeWindMapView: UIViewRepresentable {
     let tileRange: TileRange?
     let hillshadeOn: Bool
     let overlayOpacity: Double
+    /// The tapped point whose sheet is open (shown as a marker).
+    var selection: CLLocationCoordinate2D?
+    /// Called with the coordinate of a single tap.
+    var onTap: (CLLocationCoordinate2D) -> Void = { _ in }
 
     func makeCoordinator() -> MapCoordinator {
         MapCoordinator(configuration: configuration)
@@ -57,10 +61,13 @@ struct SlopeWindMapView: UIViewRepresentable {
         map.attributionButtonPosition = .bottomRight
         map.attributionButtonMargins = CGPoint(x: 12, y: 250)
         context.coordinator.mapView = map
+        context.coordinator.installTapRecognizer(on: map)
         return map
     }
 
     func updateUIView(_ map: MLNMapView, context: Context) {
+        context.coordinator.onTap = onTap
+        context.coordinator.showSelection(selection)
         context.coordinator.update(overlay: overlay, tileRange: tileRange,
                                    hillshadeOn: hillshadeOn, overlayOpacity: overlayOpacity)
     }
@@ -76,6 +83,8 @@ final class MapCoordinator: NSObject {
     }
 
     weak var mapView: MLNMapView?
+    var onTap: (CLLocationCoordinate2D) -> Void = { _ in }
+    private var selectionMarker: MLNPointAnnotation?
     private let configuration: MapConfiguration
     private var styleLoaded = false
     private var cameraPlaced = false
@@ -95,6 +104,37 @@ final class MapCoordinator: NSObject {
         self.hillshadeOn = hillshadeOn
         self.overlayOpacity = overlayOpacity
         apply()
+    }
+
+    /// A single tap that waits for the map's own double-tap (zoom) to fail first.
+    func installTapRecognizer(on map: MLNMapView) {
+        let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
+        for recognizer in map.gestureRecognizers ?? [] {
+            if let other = recognizer as? UITapGestureRecognizer, other.numberOfTapsRequired == 2 {
+                tap.require(toFail: other)
+            }
+        }
+        map.addGestureRecognizer(tap)
+    }
+
+    @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
+        guard recognizer.state == .ended, let map = mapView else { return }
+        onTap(map.convert(recognizer.location(in: map), toCoordinateFrom: map))
+    }
+
+    func showSelection(_ coordinate: CLLocationCoordinate2D?) {
+        guard let map = mapView else { return }
+        if let marker = selectionMarker {
+            if let coordinate, marker.coordinate.latitude == coordinate.latitude,
+               marker.coordinate.longitude == coordinate.longitude { return }
+            map.removeAnnotation(marker)
+            selectionMarker = nil
+        }
+        guard let coordinate else { return }
+        let marker = MLNPointAnnotation()
+        marker.coordinate = coordinate
+        map.addAnnotation(marker)
+        selectionMarker = marker
     }
 
     private func apply() {

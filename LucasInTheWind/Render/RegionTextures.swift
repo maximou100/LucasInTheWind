@@ -88,8 +88,21 @@ struct WindGrid: Sendable {
     }
 
     /// IDW (03 §4) at each grid point's centre, in Web Mercator over the tile range.
+    /// Same arithmetic, order and tie-breaking as `SlopeWindMath.idw` (bit-identical results), but each
+    /// cell's u/v is computed once per hour instead of once per grid point.
     static func idw(cells: [WindCell], hourIndex: Int, range: TileRange, size: Int = defaultSize) -> WindGrid {
+        var lats: [Double] = [], lons: [Double] = [], us: [Double] = [], vs: [Double] = []
+        for cell in cells {
+            guard let wind = cell.wind(hourIndex: hourIndex, level: .surface10m) else { continue }
+            let uv = SlopeWindMath.uv(speed: wind.speed, fromDeg: wind.fromDeg)
+            lats.append(cell.lat); lons.append(cell.lon); us.append(uv.u); vs.append(uv.v)
+        }
         var uv = [Float](repeating: .nan, count: size * size * 2)
+        guard !lats.isEmpty else { return WindGrid(width: size, height: size, uv: uv) }
+
+        let k = SlopeWindMath.idwNeighbours
+        var bestDist = [Double](repeating: .infinity, count: k)
+        var bestIndex = [Int](repeating: -1, count: k)
         let origin = range.origin
         for j in 0..<size {
             let gy = Double(origin.y) + (Double(j) + 0.5) / Double(size) * Double(range.heightPixels)
@@ -97,10 +110,35 @@ struct WindGrid: Sendable {
             for i in 0..<size {
                 let gx = Double(origin.x) + (Double(i) + 0.5) / Double(size) * Double(range.widthPixels)
                 let lon = WebMercator.longitude(globalPixelX: gx, zoom: range.zoom)
-                if let wind = SlopeWindMath.idw(cells: cells, hourIndex: hourIndex, lat: lat, lon: lon) {
-                    uv[(j * size + i) * 2] = Float(wind.u)
-                    uv[(j * size + i) * 2 + 1] = Float(wind.v)
+                for slot in 0..<k { bestDist[slot] = .infinity; bestIndex[slot] = -1 }
+                // Cells are visited in order, so "strictly closer" keeps the lower index on ties.
+                for c in 0..<lats.count {
+                    let d = Equirectangular.km(lat1: lat, lon1: lon, lat2: lats[c], lon2: lons[c])
+                    guard d < bestDist[k - 1] else { continue }
+                    var slot = k - 1
+                    while slot > 0 && d < bestDist[slot - 1] {
+                        bestDist[slot] = bestDist[slot - 1]
+                        bestIndex[slot] = bestIndex[slot - 1]
+                        slot -= 1
+                    }
+                    bestDist[slot] = d
+                    bestIndex[slot] = c
                 }
+                let out = (j * size + i) * 2
+                if bestDist[0] < SlopeWindMath.idwExactMatchKm {
+                    uv[out] = Float(us[bestIndex[0]])
+                    uv[out + 1] = Float(vs[bestIndex[0]])
+                    continue
+                }
+                var wsum = 0.0, usum = 0.0, vsum = 0.0
+                for slot in 0..<k where bestIndex[slot] >= 0 {
+                    let w = 1.0 / (bestDist[slot] * bestDist[slot])
+                    wsum += w
+                    usum += w * us[bestIndex[slot]]
+                    vsum += w * vs[bestIndex[slot]]
+                }
+                uv[out] = Float(usum / wsum)
+                uv[out + 1] = Float(vsum / wsum)
             }
         }
         return WindGrid(width: size, height: size, uv: uv)

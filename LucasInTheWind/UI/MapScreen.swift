@@ -3,6 +3,7 @@
 //  LucasInTheWind
 //
 
+import CoreLocation
 import SwiftUI
 
 /// The home screen: slope-wind map with model picker, mode toggle, scrubber, legend and data age (01 §1).
@@ -19,7 +20,11 @@ struct MapScreen: View {
             if let configuration = viewModel.mapConfiguration {
                 SlopeWindMapView(configuration: configuration, overlay: viewModel.overlay,
                                  tileRange: viewModel.tileRange, hillshadeOn: viewModel.hillshadeOn,
-                                 overlayOpacity: viewModel.overlayOpacity)
+                                 overlayOpacity: viewModel.overlayOpacity,
+                                 selection: viewModel.pointSelection.map {
+                                     CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon)
+                                 },
+                                 onTap: { viewModel.selectPoint(lat: $0.latitude, lon: $0.longitude) })
                     .ignoresSafeArea()
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Slope wind map")
@@ -44,6 +49,11 @@ struct MapScreen: View {
             }
             .padding(.horizontal)
             .padding(.bottom, 4)
+        }
+        .sheet(item: $viewModel.pointSelection) { selection in
+            PointSheet(viewModel: viewModel, selection: selection)
+                .presentationDetents([.medium, .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         }
         .task { await viewModel.load() }
         // A new selection cancels the stale render (SwiftUI cancels the previous task).
