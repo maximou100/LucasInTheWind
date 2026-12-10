@@ -136,6 +136,38 @@ import Testing
         #expect(grid.hasData == (hour != 47 || model != .hrdps))
     }
 
+    @Test func arrowsPointWhereTheWindGoesAndGrowWithSpeed() {
+        let west = WindArrow.make(lat: 0, lon: 0, wind: SlopeWindMath.uv(speed: 5, fromDeg: 270))
+        #expect(abs(west.bearing - 90) < 1e-9)                       // from the west → points east
+        let north = WindArrow.make(lat: 0, lon: 0, wind: SlopeWindMath.uv(speed: 5, fromDeg: 0))
+        #expect(abs(north.bearing - 180) < 1e-9)                     // from the north → points south
+        let calm = WindArrow.make(lat: 0, lon: 0, wind: WindVector(u: 0.1, v: 0))
+        let gale = WindArrow.make(lat: 0, lon: 0, wind: SlopeWindMath.uv(speed: 30, fromDeg: 0))
+        #expect(calm.scale < west.scale && west.scale < gale.scale)
+        #expect(calm.scale >= 0.45 && gale.scale <= 1.6)
+    }
+
+    @Test func gridSamplingMatchesGridPointsAndRespectsMissingData() throws {
+        let range = TileRange.covering(Region.bowSummit.bounds, zoom: 12)
+        let size = 4
+        var uv = (0..<(size * size)).flatMap { [Float($0), Float(-$0)] }
+        // Grid point (i, j) centre → its own value.
+        func centre(_ i: Int, _ j: Int) -> (lat: Double, lon: Double) {
+            let gx = Double(range.origin.x) + (Double(i) + 0.5) / Double(size) * Double(range.widthPixels)
+            let gy = Double(range.origin.y) + (Double(j) + 0.5) / Double(size) * Double(range.heightPixels)
+            return (WebMercator.latitude(globalPixelY: gy, zoom: 12), WebMercator.longitude(globalPixelX: gx, zoom: 12))
+        }
+        let grid = WindGrid(width: size, height: size, uv: uv)
+        let p = centre(2, 1)
+        let sample = try #require(grid.sample(lat: p.lat, lon: p.lon, range: range))
+        #expect(abs(sample.u - 6) < 1e-6 && abs(sample.v + 6) < 1e-6)
+        #expect(grid.sample(lat: 40, lon: -100, range: range) == nil)   // outside the region
+
+        uv[(1 * size + 2) * 2] = .nan                                    // (2, 1) has no data
+        let holed = WindGrid(width: size, height: size, uv: uv)
+        #expect(holed.sample(lat: p.lat, lon: p.lon, range: range) == nil)
+    }
+
     @Test func overlayHashDependsOnTheWind() async throws {
         let renderer = try OverlayRenderer()
         try await renderer.setTerrain(try await Self.bowField())

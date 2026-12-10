@@ -37,7 +37,9 @@ struct MapScreen: View {
                                  },
                                  onCameraChange: { viewModel.cameraCentre = ($0.latitude, $0.longitude) },
                                  spots: spotMarkers,
-                                 region: viewModel.region)
+                                 region: viewModel.region,
+                                 arrowsVersion: viewModel.arrowsVersion,
+                                 windAt: { viewModel.arrowsOn ? viewModel.displayedWind(lat: $0, lon: $1) : nil })
                     .ignoresSafeArea()
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Slope wind map")
@@ -152,6 +154,7 @@ private struct TopBar: View {
 
                 Menu {
                     Toggle("Kite filter", isOn: $viewModel.settings.kiteFilterOn)
+                    Toggle("Wind arrows", isOn: $viewModel.arrowsOn)
                     Toggle("Hillshade", isOn: $viewModel.hillshadeOn)
                     Picker("Overlay opacity", selection: $viewModel.overlayOpacity) {
                         Text("40 %").tag(0.4)

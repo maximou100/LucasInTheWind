@@ -160,7 +160,7 @@ final class LucasInTheWindUITests: XCTestCase {
         let map = app.descendants(matching: .any)["map"]
         XCTAssertTrue(map.waitForExistence(timeout: 10))
         _ = try waitForOverlay(on: map, prefix: "overlay:hrdps:")
-        attachScreenshot(of: app, named: "Map with spot markers")
+        attachScreenshot(of: app, named: "Map with spot markers and wind arrows")
 
         app.buttons["regionsButton"].tap()
         let bow = app.buttons["region.bow-summit"]

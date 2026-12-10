@@ -45,6 +45,7 @@ final class MapViewModel {
     var settings = OverlaySettings()
     var hourIndex = 0
     var hillshadeOn = true
+    var arrowsOn = true
     var overlayOpacity = 0.7
     var isPlaying = false
     /// The point whose forecast sheet is open.
@@ -302,6 +303,21 @@ final class MapViewModel {
                 _ = try? await self.render(neighbour, with: renderer)
             }
         }
+    }
+
+    // MARK: Wind arrows
+
+    /// Wind at a coordinate for the overlay currently shown (same grid and bilinear rule as the GPU);
+    /// `nil` where there's no data or no overlay.
+    func displayedWind(lat: Double, lon: Double) -> WindVector? {
+        guard case let .shown(key, _) = overlayState, let range = tileRange,
+              let grid = windGrids[WindGridKey(model: key.model, time: key.time)] else { return nil }
+        return grid.sample(lat: lat, lon: lon, range: range)
+    }
+
+    /// Changes whenever the arrows must be redrawn (new overlay, or arrows toggled).
+    var arrowsVersion: String {
+        arrowsOn ? overlayAccessibilityValue : "off"
     }
 
     // MARK: Point forecast

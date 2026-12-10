@@ -85,6 +85,24 @@ import Testing
         #expect(hash(viewModel) != nil)
     }
 
+    @Test func arrowsFollowTheDisplayedOverlay() async throws {
+        let viewModel = try await loadedViewModel()
+        let bowLake = (lat: 51.674, lon: -116.464)
+        #expect(viewModel.displayedWind(lat: bowLake.lat, lon: bowLake.lon) == nil)  // nothing shown yet
+        await viewModel.refreshOverlay()
+        let wind = try #require(viewModel.displayedWind(lat: bowLake.lat, lon: bowLake.lon))
+        #expect(wind.speed > 0 && wind.speed < 30)
+        let versionAtHour0 = viewModel.arrowsVersion
+
+        viewModel.hourIndex = 47                                     // HRDPS has no data: no arrows
+        await viewModel.refreshOverlay()
+        #expect(viewModel.displayedWind(lat: bowLake.lat, lon: bowLake.lon) == nil)
+        #expect(viewModel.arrowsVersion != versionAtHour0)
+
+        viewModel.arrowsOn = false
+        #expect(viewModel.arrowsVersion == "off")
+    }
+
     @Test func modeAndKiteFilterChangeTheOverlay() async throws {
         let viewModel = try await loadedViewModel()
         await viewModel.refreshOverlay()

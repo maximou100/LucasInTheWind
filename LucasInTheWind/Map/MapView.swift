@@ -63,6 +63,10 @@ struct SlopeWindMapView: UIViewRepresentable {
     var spots: [SpotMarker] = []
     /// The region to frame; the camera moves when its id changes.
     var region: Region? = nil
+    /// Changes when the wind arrows must be rebuilt (new overlay or toggle).
+    var arrowsVersion: String = ""
+    /// Wind at a coordinate for the arrows; `nil` = no arrow there.
+    var windAt: (Double, Double) -> WindVector? = { _, _ in nil }
 
     func makeCoordinator() -> MapCoordinator {
         MapCoordinator(configuration: configuration)
@@ -88,6 +92,8 @@ struct SlopeWindMapView: UIViewRepresentable {
         context.coordinator.showSelection(selection)
         context.coordinator.frame(region)
         context.coordinator.showSpots(spots)
+        context.coordinator.windAt = windAt
+        context.coordinator.updateArrows(version: arrowsVersion)
         context.coordinator.update(overlay: overlay, tileRange: tileRange,
                                    hillshadeOn: hillshadeOn, overlayOpacity: overlayOpacity)
     }
@@ -102,7 +108,13 @@ final class MapCoordinator: NSObject {
         static let overlayLayer = "slopewind-layer"
         static let spotsSource = "spots"
         static let spotsLayer = "spots-layer"
+        static let arrowsSource = "wind-arrows"
+        static let arrowsLayer = "wind-arrows-layer"
+        static let arrowImage = "wind-arrow"
     }
+
+    /// Screen spacing of the arrow grid, in points (01 §1: "a ~40 px screen grid").
+    static let arrowSpacing: CGFloat = 40
 
     weak var mapView: MLNMapView?
     var onTap: (CLLocationCoordinate2D, String?) -> Void = { _, _ in }
@@ -111,6 +123,8 @@ final class MapCoordinator: NSObject {
     private var selectionMarker: MLNPointAnnotation?
     private var spots: [SpotMarker] = []
     private var framedRegionID: String?
+    var windAt: (Double, Double) -> WindVector? = { _, _ in nil }
+    private var arrowsVersion: String?
     private let configuration: MapConfiguration
     private var styleLoaded = false
     private var cameraPlaced = false
@@ -172,6 +186,78 @@ final class MapCoordinator: NSObject {
             MLNCoordinateBoundsMake(CLLocationCoordinate2D(latitude: b.south, longitude: b.west),
                                     CLLocationCoordinate2D(latitude: b.north, longitude: b.east)),
             edgePadding: UIEdgeInsets(top: 110, left: 12, bottom: 220, right: 12), animated: true, completionHandler: nil)
+    }
+
+    /// Rebuilds the arrows when the overlay (or toggle) changed; camera moves rebuild them too.
+    func updateArrows(version: String) {
+        guard version != arrowsVersion else { return }
+        arrowsVersion = version
+        rebuildArrows()
+    }
+
+    /// Arrows on a regular screen grid over the visible map, from the displayed wind.
+    private func rebuildArrows() {
+        guard styleLoaded, let map = mapView, let style = map.style else { return }
+        var features: [MLNPointFeature] = []
+        let spacing = Self.arrowSpacing
+        var y = spacing / 2
+        while y < map.bounds.height {
+            var x = spacing / 2
+            while x < map.bounds.width {
+                let coordinate = map.convert(CGPoint(x: x, y: y), toCoordinateFrom: map)
+                if let wind = windAt(coordinate.latitude, coordinate.longitude) {
+                    let arrow = WindArrow.make(lat: coordinate.latitude, lon: coordinate.longitude, wind: wind)
+                    let feature = MLNPointFeature()
+                    feature.coordinate = coordinate
+                    feature.attributes = ["bearing": arrow.bearing, "scale": arrow.scale]
+                    features.append(feature)
+                }
+                x += spacing
+            }
+            y += spacing
+        }
+        let shape = MLNShapeCollectionFeature(shapes: features)
+        if let source = style.source(withIdentifier: ID.arrowsSource) as? MLNShapeSource {
+            source.shape = shape
+            return
+        }
+        style.setImage(Self.arrowImage(), forName: ID.arrowImage)
+        let source = MLNShapeSource(identifier: ID.arrowsSource, shape: shape, options: nil)
+        style.addSource(source)
+        let layer = MLNSymbolStyleLayer(identifier: ID.arrowsLayer, source: source)
+        layer.iconImageName = NSExpression(forConstantValue: ID.arrowImage)
+        layer.iconRotation = NSExpression(forKeyPath: "bearing")
+        layer.iconRotationAlignment = NSExpression(forConstantValue: "map")
+        layer.iconScale = NSExpression(forKeyPath: "scale")
+        layer.iconAllowsOverlap = NSExpression(forConstantValue: true)
+        layer.iconIgnoresPlacement = NSExpression(forConstantValue: true)
+        // Above the overlay, below the spot markers.
+        if let spotsLayer = style.layer(withIdentifier: ID.spotsLayer) {
+            style.insertLayer(layer, below: spotsLayer)
+        } else {
+            style.addLayer(layer)
+        }
+    }
+
+    /// A dark arrow with a white outline, readable on every overlay colour. Points up (north) unrotated.
+    private static func arrowImage() -> UIImage {
+        let configuration = UIImage.SymbolConfiguration(pointSize: 17, weight: .heavy)
+        let outline = UIImage(systemName: "arrow.up", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .black))!
+            .withTintColor(.white, renderingMode: .alwaysOriginal)
+        let arrow = UIImage(systemName: "arrow.up", withConfiguration: configuration)!
+            .withTintColor(UIColor(white: 0.12, alpha: 1), renderingMode: .alwaysOriginal)
+        let size = CGSize(width: outline.size.width + 4, height: outline.size.height + 4)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            // A 2-pt white halo drawn as offset copies, then the arrow on top.
+            for dx in [-1.5, 0, 1.5] {
+                for dy in [-1.5, 0, 1.5] {
+                    outline.draw(in: CGRect(x: 2 + dx, y: 2 + dy, width: outline.size.width, height: outline.size.height))
+                }
+            }
+            arrow.draw(in: CGRect(x: 2 + (outline.size.width - arrow.size.width) / 2,
+                                  y: 2 + (outline.size.height - arrow.size.height) / 2,
+                                  width: arrow.size.width, height: arrow.size.height))
+        }
     }
 
     /// Spots as a circle layer above the overlay (favourites in gold). No glyphs needed, so it works offline.
@@ -286,6 +372,7 @@ final class MapCoordinator: NSObject {
         let pending = spots
         spots = []
         showSpots(pending)
+        rebuildArrows()
     }
 }
 
@@ -296,5 +383,7 @@ extension MapCoordinator: @preconcurrency MLNMapViewDelegate {
 
     func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
         onCameraChange(mapView.centerCoordinate)
+        // The grid is in screen space, so arrows follow the camera.
+        rebuildArrows()
     }
 }

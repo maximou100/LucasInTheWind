@@ -144,6 +144,28 @@ struct WindGrid: Sendable {
         return WindGrid(width: size, height: size, uv: uv)
     }
 
+    /// Wind at a coordinate with the kernel's rule (03 §8): bilinear between the four nearest grid points,
+    /// `nil` if any of them has no data or the point is outside the tile range.
+    func sample(lat: Double, lon: Double, range: TileRange) -> WindVector? {
+        let (gx, gy) = WebMercator.globalPixel(lat: lat, lon: lon, zoom: range.zoom)
+        let x = (gx - Double(range.origin.x)) / Double(range.widthPixels)
+        let y = (gy - Double(range.origin.y)) / Double(range.heightPixels)
+        guard (0...1).contains(x), (0...1).contains(y) else { return nil }
+        let fx = min(max(x * Double(width) - 0.5, 0), Double(width - 1))
+        let fy = min(max(y * Double(height) - 0.5, 0), Double(height - 1))
+        let x0 = Int(fx), y0 = Int(fy)
+        let x1 = min(x0 + 1, width - 1), y1 = min(y0 + 1, height - 1)
+        let tx = fx - Double(x0), ty = fy - Double(y0)
+        func at(_ i: Int, _ j: Int) -> (u: Double, v: Double)? {
+            let u = uv[(j * width + i) * 2], v = uv[(j * width + i) * 2 + 1]
+            return u.isNaN || v.isNaN ? nil : (Double(u), Double(v))
+        }
+        guard let a = at(x0, y0), let b = at(x1, y0), let c = at(x0, y1), let d = at(x1, y1) else { return nil }
+        let top = (u: a.u + (b.u - a.u) * tx, v: a.v + (b.v - a.v) * tx)
+        let bottom = (u: c.u + (d.u - c.u) * tx, v: c.v + (d.v - c.v) * tx)
+        return WindVector(u: top.u + (bottom.u - top.u) * ty, v: top.v + (bottom.v - top.v) * ty)
+    }
+
     /// The same wind everywhere (GPU acceptance tests).
     static func uniform(_ wind: WindVector, size: Int = 4) -> WindGrid {
         WindGrid(width: size, height: size,
@@ -153,5 +175,22 @@ struct WindGrid: Sendable {
     /// No data anywhere.
     static func empty(size: Int = 4) -> WindGrid {
         WindGrid(width: size, height: size, uv: [Float](repeating: .nan, count: size * size * 2))
+    }
+}
+
+/// One wind arrow on the map (01 §1: pointing where the wind goes, length ∝ speed).
+struct WindArrow: Sendable, Equatable {
+    let lat: Double
+    let lon: Double
+    /// Direction of travel, degrees clockwise from north (the "from" direction + 180).
+    let bearing: Double
+    /// Icon scale: grows with speed, clamped so calm and gale arrows both stay readable.
+    let scale: Double
+    let speed: Double
+
+    static func make(lat: Double, lon: Double, wind: WindVector) -> WindArrow {
+        let bearing = (SlopeWindMath.fromDegrees(wind) + 180).truncatingRemainder(dividingBy: 360)
+        return WindArrow(lat: lat, lon: lon, bearing: bearing,
+                         scale: min(max(0.45 + wind.speed / 10, 0.45), 1.6), speed: wind.speed)
     }
 }
