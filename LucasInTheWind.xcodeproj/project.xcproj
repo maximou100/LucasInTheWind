@@ -20,17 +20,54 @@
     },
   ],
   "files": [
-    { "kind": "folder", "path": "LucasInTheWind", "target-membership": [ "LucasInTheWind" ] },
+    { "path": "WindWidgetExtension.entitlements" },
+    {
+      "kind": "folder",
+      "path": "LucasInTheWind",
+      "target-membership": [
+        "LucasInTheWind",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "LucasInTheWind",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    },
     { "kind": "folder", "path": "LucasInTheWindTests", "target-membership": [ "LucasInTheWindTests" ] },
     { "kind": "folder", "path": "LucasInTheWindUITests", "target-membership": [ "LucasInTheWindUITests" ] },
     { "path": "Handover/Fixtures.bundle", "target-membership": [ "LucasInTheWind/resources" ] },
     {
+      "kind": "folder",
+      "path": "WindWidget",
+      "target-membership": [
+        "WindWidgetExtension",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "WindWidgetExtension",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "group",
+      "name": "Frameworks",
+      "children": [
+        { "path": "/System/Library/Frameworks/WidgetKit.framework", "target-membership": [ "WindWidgetExtension/frameworks" ] },
+        { "path": "/System/Library/Frameworks/SwiftUI.framework", "target-membership": [ "WindWidgetExtension/frameworks" ] },
+      ],
+    }, {
       "kind": "group",
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/LucasInTheWind.app", "id": "85A9586530CA7DFA0018F239", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/LucasInTheWindTests.xctest", "id": "85A9587430CA7DFB0018F239", "type": "wrapper.cfbundle", "index": false },
         { "path": "<PRODUCTS>/LucasInTheWindUITests.xctest", "id": "85A9587E30CA7DFB0018F239", "type": "wrapper.cfbundle", "index": false },
+        { "path": "<PRODUCTS>/WindWidgetExtension.appex", "id": "85A9596730CB09F10018F239", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "LucasInTheWind/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
       ],
     },
   ],
@@ -40,10 +77,18 @@
       "id": "85A9586430CA7DFA0018F239",
       "product": "Products/LucasInTheWind.app",
       "product-type": "application",
+      "dependencies": [
+        "WindWidgetExtension",
+      ],
       "build-phases": [
         "compile-sources",
         "frameworks",
         "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
       ],
       "package-product-members": [
         {
@@ -55,11 +100,13 @@
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "CODE_SIGN_ENTITLEMENTS": "LucasInTheWind/LucasInTheWind.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
         "DEVELOPMENT_TEAM": "653VAL8ZWB",
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "LucasInTheWind/Info.plist",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
         "INFOPLIST_KEY_UILaunchScreen_Generation": "YES",
@@ -72,6 +119,7 @@
         "MARKETING_VERSION": "1.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "Max-Leclercq.LucasInTheWind",
         "PRODUCT_NAME": "$(TARGET_NAME)",
+        "REGISTER_APP_GROUPS": "YES",
         "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
         "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
@@ -141,6 +189,55 @@
         "SWIFT_VERSION": "6.0",
         "TARGETED_DEVICE_FAMILY": "1",
         "TEST_TARGET_NAME": "LucasInTheWind",
+      },
+    }, {
+      "name": "WindWidgetExtension",
+      "id": "85A9596630CB09F10018F239",
+      "product": "Products/WindWidgetExtension.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME": "WidgetBackground",
+        "CODE_SIGN_ENTITLEMENTS": "WindWidgetExtension.entitlements",
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "1",
+        "DEVELOPMENT_TEAM": "653VAL8ZWB",
+        "ENABLE_APP_SANDBOX": "YES",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "WindWidget/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Lucas in the Wind",
+        "INFOPLIST_KEY_NSHumanReadableCopyright": "",
+        "IPHONEOS_DEPLOYMENT_TARGET": "27.0",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+          "@executable_path/../../Frameworks",
+        ],
+        "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+          "@executable_path/../../../../Frameworks",
+        ],
+        "MACOSX_DEPLOYMENT_TARGET": "27.2",
+        "MARKETING_VERSION": "1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "Max-Leclercq.LucasInTheWind.WindWidget",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "REGISTER_APP_GROUPS": "YES",
+        "SDKROOT": "iphoneos",
+        "SKIP_INSTALL": "YES",
+        "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
+        "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
+        "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+        "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
+        "SWIFT_VERSION": "6.0",
+        "TARGETED_DEVICE_FAMILY": "1",
+        "XROS_DEPLOYMENT_TARGET": "27.2",
       },
     },
   ],

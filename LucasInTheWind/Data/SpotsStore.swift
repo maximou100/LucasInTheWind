@@ -20,7 +20,9 @@ final class SpotsStore {
 
     private(set) var seed: [Spot]
     private(set) var pins: [Spot]
-    private(set) var favourites: Set<String>
+    /// Favourite ids in the order they were added; the first is the widget's "top favourite".
+    private(set) var favouriteOrder: [String]
+    var favourites: Set<String> { Set(favouriteOrder) }
     @ObservationIgnored private let file: JSONFile<Saved>
 
     init(directory: URL, seed: [Spot]) {
@@ -28,7 +30,8 @@ final class SpotsStore {
         let saved = file.load() ?? Saved()
         self.seed = seed
         pins = saved.pins
-        favourites = Set(saved.favourites)
+        var seen = Set<String>()
+        favouriteOrder = saved.favourites.filter { seen.insert($0).inserted }
     }
 
     /// Reads the 80 seed spots from `Fixtures.bundle/spots-seed.json` (bundled in every mode).
@@ -38,6 +41,11 @@ final class SpotsStore {
     }
 
     var all: [Spot] { seed + pins }
+
+    /// Favourite spots, top favourite first.
+    var favouriteSpots: [Spot] {
+        favouriteOrder.compactMap(spot(id:))
+    }
 
     func spot(id: String) -> Spot? {
         all.first { $0.id == id }
@@ -51,11 +59,15 @@ final class SpotsStore {
     }
 
     func isFavourite(_ id: String) -> Bool {
-        favourites.contains(id)
+        favouriteOrder.contains(id)
     }
 
     func toggleFavourite(_ id: String) {
-        if favourites.contains(id) { favourites.remove(id) } else { favourites.insert(id) }
+        if let index = favouriteOrder.firstIndex(of: id) {
+            favouriteOrder.remove(at: index)
+        } else {
+            favouriteOrder.append(id)
+        }
         save()
     }
 
@@ -65,7 +77,7 @@ final class SpotsStore {
         let pin = Spot(id: "pin-\(UUID().uuidString)", name: trimmed.isEmpty ? "My spot" : trimmed,
                        lat: lat, lon: lon, isUserPin: true)
         pins.append(pin)
-        if favourite { favourites.insert(pin.id) }
+        if favourite { favouriteOrder.append(pin.id) }
         save()
         return pin
     }
@@ -74,13 +86,13 @@ final class SpotsStore {
     func delete(_ spot: Spot) {
         guard spot.isUserPin else { return }
         pins.removeAll { $0.id == spot.id }
-        favourites.remove(spot.id)
+        favouriteOrder.removeAll { $0 == spot.id }
         save()
     }
 
     private func save() {
         do {
-            try file.save(Saved(pins: pins, favourites: favourites.sorted()))
+            try file.save(Saved(pins: pins, favourites: favouriteOrder))
         } catch {
             log.error("Saving spots failed: \(error.localizedDescription, privacy: .public)")
         }

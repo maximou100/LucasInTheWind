@@ -79,16 +79,19 @@ final class OfflineManager {
 @Observable
 final class AppModel {
     let environment: AppEnvironment
+    let sources: DataSources
     let map: MapViewModel
     let spots: SpotsStore
     let regions: RegionsStore
     let offline: OfflineManager
+    let glanceables: GlanceablesService
 
     init(environment: AppEnvironment) {
         if environment == .fixtures { AppPaths.resetFixtureDataIfRequested() }
         let dataDirectory = AppPaths.dataDirectory(for: environment)
         let sources = DataSources.make(for: environment)
         self.environment = environment
+        self.sources = sources
         regions = RegionsStore(directory: dataDirectory)
         spots = SpotsStore(directory: dataDirectory, seed: SpotsStore.bundledSeed())
         map = MapViewModel(environment: environment, sources: sources, region: regions.active)
@@ -102,6 +105,14 @@ final class AppModel {
                 scratchDirectory: AppPaths.cacheDirectory.appending(path: "offline", directoryHint: .isDirectory))
         }
         offline = OfflineManager(regions: regions, downloader: downloader, includesBasemap: environment == .live)
+        glanceables = GlanceablesService(environment: environment, sources: sources, spots: spots, regions: regions,
+                                         map: map, notifier: WindowNotifier(directory: dataDirectory))
+    }
+
+    /// Opens a spot by id (App Intents, Spotlight).
+    func showSpot(id: String) {
+        guard let spot = spots.spot(id: id) else { return }
+        show(spot)
     }
 
     func open(regionID: String) {
