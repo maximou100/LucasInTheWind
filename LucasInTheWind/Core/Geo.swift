@@ -57,3 +57,47 @@ enum Equirectangular {
         return hypot(dx, dy)
     }
 }
+
+extension WebMercator {
+    /// Longitude of a (fractional) global pixel column.
+    static func longitude(globalPixelX x: Double, zoom: Int) -> Double {
+        x / worldPixels(zoom: zoom) * 360.0 - 180.0
+    }
+
+    /// Longitude of a tile-edge index X (03 §8.4).
+    static func tileEdgeLongitude(_ x: Int, zoom: Int) -> Double {
+        Double(x) / Double(1 << zoom) * 360.0 - 180.0
+    }
+
+    /// Latitude of a tile-edge index Y (03 §8.4).
+    static func tileEdgeLatitude(_ y: Int, zoom: Int) -> Double {
+        Angle.degrees(atan(sinh(Double.pi * (1.0 - 2.0 * Double(y) / Double(1 << zoom)))))
+    }
+}
+
+/// The inclusive range of tiles covering a box at one zoom, and its outer boundary.
+struct TileRange: Sendable, Hashable {
+    let zoom: Int
+    let xs: ClosedRange<Int>
+    let ys: ClosedRange<Int>
+
+    static func covering(_ box: BoundingBox, zoom: Int) -> TileRange {
+        let size = Double(WebMercator.tileSize)
+        let nw = WebMercator.globalPixel(lat: box.north, lon: box.west, zoom: zoom)
+        let se = WebMercator.globalPixel(lat: box.south, lon: box.east, zoom: zoom)
+        return TileRange(zoom: zoom,
+                         xs: Int(floor(nw.x / size))...Int(floor(se.x / size)),
+                         ys: Int(floor(nw.y / size))...Int(floor(se.y / size)))
+    }
+
+    var widthPixels: Int { xs.count * WebMercator.tileSize }
+    var heightPixels: Int { ys.count * WebMercator.tileSize }
+    /// Global pixel of the range's top-left corner.
+    var origin: GlobalPixel { GlobalPixel(x: xs.lowerBound * WebMercator.tileSize, y: ys.lowerBound * WebMercator.tileSize) }
+
+    /// Outer boundary of the stitched tiles: where the overlay image's corners go.
+    var north: Double { WebMercator.tileEdgeLatitude(ys.lowerBound, zoom: zoom) }
+    var south: Double { WebMercator.tileEdgeLatitude(ys.upperBound + 1, zoom: zoom) }
+    var west: Double { WebMercator.tileEdgeLongitude(xs.lowerBound, zoom: zoom) }
+    var east: Double { WebMercator.tileEdgeLongitude(xs.upperBound + 1, zoom: zoom) }
+}

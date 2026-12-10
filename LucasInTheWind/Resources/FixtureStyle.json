@@ -1,0 +1,12 @@
+{
+  "version": 8,
+  "name": "Lucas in the Wind fixture style (offline)",
+  "sources": {},
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": { "background-color": "#EDEBE6" }
+    }
+  ]
+}

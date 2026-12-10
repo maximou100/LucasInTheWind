@@ -78,3 +78,14 @@ func makeTemporaryDirectory() throws -> URL {
 func isoDate(_ text: String) -> Date {
     ISO8601DateFormatter().date(from: text)!
 }
+
+/// A thread-safe one-way flag (for observation callbacks).
+final class Flag: Sendable {
+    private let value = Mutex(false)
+
+    var isSet: Bool { value.withLock { $0 } }
+
+    func set() {
+        value.withLock { $0 = true }
+    }
+}

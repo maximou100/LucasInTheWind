@@ -229,7 +229,7 @@ struct SlopeWind: Sendable {
 }
 
 /// The rider's kite filter (03 §6). Defaults match the goldens.
-struct KiteFilter: Codable, Sendable, Equatable {
+struct KiteFilter: Codable, Sendable, Hashable {
     var minSpeed = 4.0
     var maxSpeed = 10.0
     var minSlope = 5.0

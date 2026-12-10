@@ -1,0 +1,257 @@
+//
+//  MapViewModel.swift
+//  LucasInTheWind
+//
+
+import Foundation
+import Observation
+import os
+
+private let log = Logger(subsystem: "Max-Leclercq.LucasInTheWind", category: "map")
+
+/// Identifies one overlay image: model, hour and drawing settings.
+struct OverlayKey: Hashable, Sendable {
+    let model: ModelID
+    let time: Date
+    let settings: OverlaySettings
+}
+
+@MainActor
+@Observable
+final class MapViewModel {
+    enum OverlayState: Equatable {
+        case loading
+        /// The selected model has no data at this hour: no overlay at all.
+        case noData
+        case shown(OverlayKey, hash: String)
+    }
+
+    let environment: AppEnvironment
+    let region: Region
+    let mapConfiguration: MapConfiguration?
+
+    var model: ModelID = .hrdps
+    var settings = OverlaySettings()
+    var hourIndex = 0
+    var hillshadeOn = true
+    var overlayOpacity = 0.7
+    var isPlaying = false
+
+    private(set) var timeline: [Date] = []
+    private(set) var forecasts: [ModelID: RegionForecast] = [:]
+    private(set) var tileRange: TileRange?
+    private(set) var overlay: OverlayImage?
+    private(set) var overlayState: OverlayState = .loading
+    private(set) var loadError: String?
+    /// Observed on purpose: `overlayRequest` reads it first, so its arrival must re-trigger the overlay task.
+    private var renderer: OverlayRenderer?
+    /// Duration of the last overlay update (scrub → image ready), for the M3 timing report.
+    private(set) var lastUpdateMilliseconds: Double?
+
+    /// Prefetch ±2 hours after each update (off in timing tests).
+    @ObservationIgnored var prefetchEnabled = true
+    @ObservationIgnored private let sources: DataSources
+    @ObservationIgnored private var cache = OverlayCache<OverlayKey>()
+    @ObservationIgnored private var noDataKeys: Set<OverlayKey> = []
+    @ObservationIgnored private var windGrids: [WindGridKey: WindGrid] = [:]
+    @ObservationIgnored private var prefetchTask: Task<Void, Never>?
+
+    private struct WindGridKey: Hashable {
+        let model: ModelID
+        let time: Date
+    }
+
+    init(environment: AppEnvironment, sources: DataSources, region: Region = .bowSummit) {
+        self.environment = environment
+        self.sources = sources
+        self.region = region
+        self.mapConfiguration = MapConfiguration.make(for: environment, region: region)
+    }
+
+    // MARK: Derived state
+
+    var selectedTime: Date? {
+        timeline.indices.contains(hourIndex) ? timeline[hourIndex] : nil
+    }
+
+    /// What the overlay should show now; `nil` until loading has finished.
+    var overlayRequest: OverlayKey? {
+        guard renderer != nil, let time = selectedTime else { return nil }
+        return OverlayKey(model: model, time: time, settings: settings)
+    }
+
+    /// `overlay:<model>:<hourISO>:<hash>` or `overlay:none` (UI tests read this from the map).
+    var overlayAccessibilityValue: String {
+        switch overlayState {
+        case .loading: "overlay:loading"
+        case .noData: "overlay:none"
+        case let .shown(key, hash): "overlay:\(key.model.rawValue):\(key.time.ISO8601Format()):\(hash)"
+        }
+    }
+
+    /// `Model · run <date> <HH>Z · +<lead> h` (01 §Scrubber).
+    var scrubberLabel: String {
+        guard let time = selectedTime else { return model.displayName }
+        guard let runInit = forecasts[model]?.runInit else {
+            return "\(model.displayName) · latest run"
+        }
+        let run = runInit.formatted(Date.VerbatimFormatStyle(
+            format: "\(month: .abbreviated) \(day: .defaultDigits) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))Z",
+            locale: Locale(identifier: "en_US_POSIX"), timeZone: .gmt, calendar: Calendar(identifier: .gregorian)))
+        let lead = Int((time.timeIntervalSince(runInit) / 3600).rounded())
+        return "\(model.displayName) · run \(run) · +\(lead) h"
+    }
+
+    /// The selected hour in the device's time zone.
+    var localTimeLabel: String {
+        selectedTime?.formatted(.dateTime.weekday(.abbreviated).hour().minute()) ?? ""
+    }
+
+    var dataAge: TimeInterval? {
+        forecasts[model].map { environment.now().timeIntervalSince($0.fetchedAt) }
+    }
+
+    var dataAgeText: String {
+        guard let age = dataAge else { return loadError == nil ? "Loading…" : "No data" }
+        let minutes = Int(age / 60)
+        if minutes < 1 { return "Updated just now" }
+        if minutes < 60 { return "Updated \(minutes) min ago" }
+        return "Updated \(minutes / 60) h ago"
+    }
+
+    /// Data older than 12 h is shown in red.
+    var isDataOld: Bool {
+        (dataAge ?? 0) > 12 * 3600
+    }
+
+    // MARK: Loading
+
+    func load() async {
+        let range = TileRange.covering(region.bounds, zoom: SlopeWindMath.terrainZoom)
+        tileRange = range
+        do {
+            let region = self.region, source = sources.forecast
+            var loaded: [ModelID: RegionForecast] = [:]
+            await withTaskGroup(of: (ModelID, RegionForecast?).self) { group in
+                for model in ModelID.allCases {
+                    group.addTask { (model, try? await source.region(region, model: model)) }
+                }
+                for await (model, forecast) in group {
+                    loaded[model] = forecast
+                }
+            }
+            forecasts = loaded.compactMapValues { $0 }
+
+            let mosaic = try await sources.terrain.mosaic(zoom: range.zoom, xs: range.xs, ys: range.ys)
+            let field = await Self.buildField(mosaic: mosaic, range: range)
+            let renderer = try OverlayRenderer()
+            try await renderer.setTerrain(field)
+            self.renderer = renderer
+
+            timeline = Self.timeline(from: Array(forecasts.values), now: environment.now())
+            hourIndex = 0
+            if forecasts.isEmpty { loadError = "No forecast could be loaded." }
+            log.info("Loaded \(self.forecasts.count) models, \(self.timeline.count) hours, terrain \(field.width)×\(field.height)")
+        } catch {
+            loadError = error.localizedDescription
+            log.error("Load failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Hourly instants from the current hour to the furthest model horizon.
+    static func timeline(from forecasts: [RegionForecast], now: Date) -> [Date] {
+        let hour = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 3600).rounded(.down) * 3600)
+        return Set(forecasts.flatMap(\.times)).filter { $0 >= hour }.sorted()
+    }
+
+    // MARK: Overlay
+
+    /// Shows the overlay for the current selection, rendering it if it isn't cached.
+    func refreshOverlay() async {
+        guard let key = overlayRequest, let renderer else { return }
+        let start = ContinuousClock.now
+        if let cached = cache.image(for: key) {
+            show(cached, for: key, since: start)
+        } else if noDataKeys.contains(key) {
+            show(nil, for: key, since: start)
+        } else {
+            overlayState = .loading
+            do {
+                let image = try await render(key, with: renderer)
+                guard !Task.isCancelled, key == overlayRequest else {
+                    log.debug("Discarded a stale overlay render")
+                    return
+                }
+                show(image, for: key, since: start)
+                log.info("Overlay \(self.overlayAccessibilityValue, privacy: .public) in \(self.lastUpdateMilliseconds ?? -1) ms")
+            } catch {
+                loadError = error.localizedDescription
+                log.error("Overlay render failed: \(error.localizedDescription, privacy: .public)")
+                return
+            }
+        }
+        if prefetchEnabled { prefetchAround(key) }
+    }
+
+    func step(by hours: Int) {
+        guard !timeline.isEmpty else { return }
+        hourIndex = min(max(hourIndex + hours, 0), timeline.count - 1)
+    }
+
+    private func show(_ image: OverlayImage?, for key: OverlayKey, since start: ContinuousClock.Instant) {
+        overlay = image
+        overlayState = image.map { .shown(key, hash: $0.hash) } ?? .noData
+        let elapsed = ContinuousClock.now - start
+        lastUpdateMilliseconds = Double(elapsed.components.attoseconds) / 1e15 + Double(elapsed.components.seconds) * 1000
+    }
+
+    /// Renders and caches one overlay; `nil` when the model has no data at that hour.
+    private func render(_ key: OverlayKey, with renderer: OverlayRenderer) async throws -> OverlayImage? {
+        guard let forecast = forecasts[key.model],
+              let index = forecast.times.firstIndex(of: key.time) else {
+            noDataKeys.insert(key)
+            return nil
+        }
+        let gridKey = WindGridKey(model: key.model, time: key.time)
+        let grid: WindGrid
+        if let cached = windGrids[gridKey] {
+            grid = cached
+        } else {
+            grid = await Self.windGrid(cells: forecast.cells, hourIndex: index, range: tileRange!)
+            windGrids[gridKey] = grid
+        }
+        guard let image = try await renderer.render(grid, settings: key.settings) else {
+            noDataKeys.insert(key)
+            return nil
+        }
+        cache.insert(image, for: key)
+        return image
+    }
+
+    /// Renders ±2 hours around the selection so scrubbing nearby is instant (04 §Concurrency).
+    private func prefetchAround(_ key: OverlayKey) {
+        prefetchTask?.cancel()
+        guard let renderer, let index = timeline.firstIndex(of: key.time) else { return }
+        let neighbours = [1, -1, 2, -2].map { index + $0 }.filter { timeline.indices.contains($0) }
+        let keys = neighbours.map { OverlayKey(model: key.model, time: timeline[$0], settings: key.settings) }
+        prefetchTask = Task { [weak self] in
+            for neighbour in keys {
+                guard !Task.isCancelled, let self else { return }
+                if self.cache.contains(neighbour) || self.noDataKeys.contains(neighbour) { continue }
+                _ = try? await self.render(neighbour, with: renderer)
+            }
+        }
+    }
+
+    // MARK: Off-main-actor work
+
+    @concurrent
+    private nonisolated static func buildField(mosaic: TerrainMosaic, range: TileRange) async -> TerrainField {
+        TerrainField.build(mosaic: mosaic, range: range)
+    }
+
+    @concurrent
+    private nonisolated static func windGrid(cells: [WindCell], hourIndex: Int, range: TileRange) async -> WindGrid {
+        WindGrid.idw(cells: cells, hourIndex: hourIndex, range: range)
+    }
+}
