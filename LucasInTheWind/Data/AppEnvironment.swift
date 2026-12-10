@@ -21,17 +21,9 @@ enum AppEnvironment: String, Sendable {
     /// The mode for this launch.
     static let current = resolve()
 
-    /// An explicit `-UseFixtures` argument wins. Without one, DEBUG builds use fixtures
-    /// until the live data layer exists (M2); release builds use live data.
+    /// `-UseFixtures YES` selects fixtures (UI tests always pass it); otherwise live data.
     static func resolve(defaults: UserDefaults = .standard) -> AppEnvironment {
-        if defaults.object(forKey: launchArgumentKey) != nil {
-            return defaults.bool(forKey: launchArgumentKey) ? .fixtures : .live
-        }
-        #if DEBUG
-        return .fixtures
-        #else
-        return .live
-        #endif
+        defaults.bool(forKey: launchArgumentKey) ? .fixtures : .live
     }
 
     /// The current time as the app should see it.

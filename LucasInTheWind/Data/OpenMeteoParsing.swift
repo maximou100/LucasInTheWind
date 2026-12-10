@@ -103,3 +103,95 @@ enum OpenMeteoParser {
         return local.addingTimeInterval(-TimeInterval(utcOffsetSeconds))
     }
 }
+
+// MARK: - Point, meta and error responses
+
+extension OpenMeteoParser {
+    enum PointParseError: Error, Equatable {
+        case notAnObject
+        case missingTime
+        case seriesLengthMismatch(String)
+    }
+
+    /// Parses a multi-model point response (02 §A3): every variable key carries a `_<model>` suffix.
+    /// Models absent from the response are absent from the result; `null` stays `nil`.
+    static func pointSeries(from data: Data) throws -> [ModelID: PointSeries] {
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let hourly = root["hourly"] as? [String: Any] else {
+            throw PointParseError.notAnObject
+        }
+        guard let axis = hourly["time"] as? [String] else { throw PointParseError.missingTime }
+        let offset = (root["utc_offset_seconds"] as? NSNumber)?.intValue ?? 0
+        let times = try axis.map { try parseTime($0, utcOffsetSeconds: offset) }
+
+        func series(_ variable: String, _ model: ModelID) throws -> [Double?]? {
+            let key = "\(variable)_\(model.openMeteoName)"
+            guard let raw = hourly[key] as? [Any] else { return nil }
+            guard raw.count == axis.count else { throw PointParseError.seriesLengthMismatch(key) }
+            // NSNull (JSON null) is not an NSNumber, so it maps to nil, never 0.
+            return raw.map { ($0 as? NSNumber)?.doubleValue }
+        }
+
+        let empty = [Double?](repeating: nil, count: axis.count)
+        var result: [ModelID: PointSeries] = [:]
+        for model in ModelID.allCases {
+            guard let speed = try series("wind_speed_10m", model),
+                  let direction = try series("wind_direction_10m", model) else { continue }
+            result[model] = PointSeries(
+                model: model, times: times, speed10: speed, dir10: direction,
+                gust10: try series("wind_gusts_10m", model) ?? empty,
+                speed700: try series("wind_speed_700hPa", model) ?? empty,
+                dir700: try series("wind_direction_700hPa", model) ?? empty,
+                temperature2m: try series("temperature_2m", model) ?? empty,
+                cloudCover: try series("cloud_cover", model) ?? empty,
+                snowfall: try series("snowfall", model) ?? empty
+            )
+        }
+        return result
+    }
+
+    private struct MetaResponse: Decodable {
+        let lastRunInitialisationTime: Double
+        let lastRunAvailabilityTime: Double
+        let dataEndTime: Double
+        let updateIntervalSeconds: Double
+
+        enum CodingKeys: String, CodingKey {
+            case lastRunInitialisationTime = "last_run_initialisation_time"
+            case lastRunAvailabilityTime = "last_run_availability_time"
+            case dataEndTime = "data_end_time"
+            case updateIntervalSeconds = "update_interval_seconds"
+        }
+    }
+
+    /// Parses `/data/<meta>/static/meta.json` (Unix seconds).
+    static func runInfo(from data: Data) throws -> RunInfo {
+        let meta = try JSONDecoder().decode(MetaResponse.self, from: data)
+        return RunInfo(
+            initialisation: Date(timeIntervalSince1970: meta.lastRunInitialisationTime),
+            availability: Date(timeIntervalSince1970: meta.lastRunAvailabilityTime),
+            dataEnd: Date(timeIntervalSince1970: meta.dataEndTime),
+            updateInterval: meta.updateIntervalSeconds
+        )
+    }
+
+    private struct ErrorResponse: Decodable {
+        let error: Bool
+        let reason: String?
+    }
+
+    /// The reason from an `{"error": true, "reason": …}` body, or `nil` if the body isn't an API error.
+    static func apiErrorReason(in data: Data) -> String? {
+        guard let response = try? JSONDecoder().decode(ErrorResponse.self, from: data), response.error else {
+            return nil
+        }
+        return response.reason ?? "unknown error"
+    }
+
+    /// The last hour at which any cell has both speed and direction.
+    static func lastHourWithData(times: [Date], cells: [WindCell]) -> Date? {
+        times.indices.last { hour in
+            cells.contains { $0.wind(hourIndex: hour, level: .surface10m) != nil }
+        }.map { times[$0] }
+    }
+}

@@ -36,6 +36,126 @@ enum ModelID: String, CaseIterable, Codable, Sendable {
         case .gdps, .ecmwf: 120
         }
     }
+
+    /// The `/data/<meta>/static/meta.json` name (02 §A5). RDPS and GDPS metas are often stale.
+    var metaName: String {
+        switch self {
+        case .hrdps: "cmc_gem_hrdps"
+        case .rdps: "cmc_gem_rdps"
+        case .gdps: "cmc_gem_gdps"
+        case .ecmwf: "ecmwf_ifs025"
+        }
+    }
+
+    /// How often a new run appears, so how often a refresh can bring anything new (02 §A2).
+    var refreshInterval: TimeInterval {
+        switch self {
+        case .hrdps, .rdps, .ecmwf: 6 * 3600
+        case .gdps: 12 * 3600
+        }
+    }
+
+    /// Effective grid spacing, measured from the fixture cell counts; used only to estimate call cost.
+    var effectiveGridSpacingKm: Double {
+        switch self {
+        case .hrdps: 2.5
+        case .rdps: 10
+        case .gdps: 12.2
+        case .ecmwf: 21.9
+        }
+    }
+
+    var displayName: String {
+        switch self {
+        case .hrdps: "HRDPS"
+        case .rdps: "RDPS"
+        case .gdps: "GDPS"
+        case .ecmwf: "ECMWF"
+        }
+    }
+}
+
+/// A latitude/longitude rectangle in degrees.
+struct BoundingBox: Codable, Sendable, Hashable {
+    let south: Double
+    let west: Double
+    let north: Double
+    let east: Double
+
+    func contains(lat: Double, lon: Double) -> Bool {
+        (south...north).contains(lat) && (west...east).contains(lon)
+    }
+
+    /// Approximate area in km², from the equirectangular metric at the box's centre.
+    var areaKm2: Double {
+        let midLat = (south + north) / 2
+        let height = Equirectangular.km(lat1: south, lon1: west, lat2: north, lon2: west)
+        let width = Equirectangular.km(lat1: midLat, lon1: west, lat2: midLat, lon2: east)
+        return height * width
+    }
+}
+
+/// A rectangle the app fetches forecasts and terrain for (01 §4).
+struct Region: Codable, Sendable, Hashable, Identifiable {
+    /// Stable, file-name-safe id (used in cache paths).
+    let id: String
+    var name: String
+    let bounds: BoundingBox
+
+    /// The fixture region (Fixtures.bundle/README.md).
+    static let bowSummit = Region(
+        id: "bow-summit", name: "Bow Summit",
+        bounds: BoundingBox(south: 51.55, west: -116.65, north: 51.80, east: -116.25)
+    )
+
+    /// The request bbox for a model: latitude padded by the model's pad, longitude by 1.6× that (02 §A2).
+    func paddedBounds(for model: ModelID) -> BoundingBox {
+        let padLat = model.bboxPadDegrees
+        let padLon = padLat * 1.6
+        return BoundingBox(south: bounds.south - padLat, west: bounds.west - padLon,
+                           north: bounds.north + padLat, east: bounds.east + padLon)
+    }
+}
+
+/// One model's cells over a region.
+struct RegionForecast: Sendable {
+    let model: ModelID
+    let region: Region
+    /// Hourly UTC instants; every cell series is aligned with this axis.
+    let times: [Date]
+    let cells: [WindCell]
+    /// Model run initialisation, or `nil` when the meta file can't be trusted (label the run "latest").
+    let runInit: Date?
+    let fetchedAt: Date
+}
+
+/// One model's hourly series at a point (02 §A3).
+struct PointSeries: Sendable {
+    let model: ModelID
+    let times: [Date]
+    let speed10: [Double?]
+    let dir10: [Double?]
+    let gust10: [Double?]
+    let speed700: [Double?]
+    let dir700: [Double?]
+    let temperature2m: [Double?]
+    let cloudCover: [Double?]
+    let snowfall: [Double?]
+}
+
+/// A model's latest run, from Open-Meteo's meta.json (02 §A5).
+struct RunInfo: Codable, Sendable, Equatable {
+    let initialisation: Date
+    let availability: Date
+    let dataEnd: Date
+    let updateInterval: TimeInterval
+
+    /// The meta-trust rule: trust a meta file only if its data end reaches the last hour
+    /// that actually has data in the forecast received. Stale metas (RDPS/GDPS) fail this.
+    func isTrusted(lastHourWithData: Date?) -> Bool {
+        guard let lastHourWithData else { return false }
+        return dataEnd >= lastHourWithData
+    }
 }
 
 /// Which wind level to interpolate.
