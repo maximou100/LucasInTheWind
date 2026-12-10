@@ -11,7 +11,7 @@ You are building **Lucas in the Wind**, a personal-use iPhone app that maps whet
 6. `Handover/05-milestones-and-tests.md`: build order and the exit test for each milestone
 
 ## Non-negotiables
-- **Clean room.** Work ONLY inside this `ios/` folder. Never open `../research/`, never browse or fetch `wind.skeenahub.ca` or `github.com/brycetshaw/slope-wind`. That project has no licence; our maths comes from `Handover/03` and is independently derived.
+- **Clean room.** Work ONLY inside this folder (the project root: it holds `LucasInTheWind.xcodeproj`, `CLAUDE.md` and `Handover/`). Never open `~/Claude Code/Project Lucas in the Wind/research/`, never browse or fetch `wind.skeenahub.ca` or `github.com/brycetshaw/slope-wind`. That project has no licence; our maths comes from `Handover/03` and is independently derived.
 - **Golden tests are the oracle.** `Handover/golden/golden-v1.json` was produced by `Handover/tools/reference_slopewind.py` from the real fixtures. The Swift `SlopeWindMath` must reproduce it within the stated tolerances. Never edit the golden file or loosen a tolerance to make a test pass; fix the Swift.
 - **Missing is not zero.** `null` in model data means "no data" (past the model horizon). It must never become 0 m/s.
 - **Numbers come from data, never from the LLM.** On-device AI only phrases facts it was given; a validator rejects any number or name not in the facts (see `04-architecture.md` §AI).

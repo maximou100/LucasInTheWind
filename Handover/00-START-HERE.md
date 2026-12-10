@@ -3,11 +3,10 @@
 > Paste the block below into Xcode's assistant chat (Claude agent) after creating the project as described in "Setup".
 
 ## Setup (the user does this once, about 3 minutes)
-1. Xcode → File → New → Project → iOS App. Product Name **LucasInTheWind**, Interface **SwiftUI**, Language **Swift**, Testing System **Swift Testing**, Storage **None**.
-   - Organization Identifier `com.leclercq` → bundle id `com.leclercq.LucasInTheWind`.
-   - Save it **inside this folder**: `~/Claude Code/Project Lucas in the Wind/ios/`, so that `ios/LucasInTheWind.xcodeproj` sits next to `ios/Handover/` and `ios/CLAUDE.md`. Untick "Create Git repository" (one already exists).
+1. ✅ DONE 2026-12-09: the project lives at `~/Documents/Xcode Projects/LucasInTheWind/LucasInTheWind/` (the **project root**). `CLAUDE.md`, `Handover/` and the git repo were moved there, next to `LucasInTheWind.xcodeproj`. (`~/Claude Code/Project Lucas in the Wind/ios` is a symlink to this folder.)
+   - It was created with the **SwiftData** storage template (`Item.swift`). M0 removes that boilerplate; the app needs no SwiftData.
 2. Signing & Capabilities → Team: your paid Apple Developer team (automatic signing).
-3. **Add the fixtures to the app (30 seconds):** in Finder, drag `ios/Handover/fixtures` onto the **LucasInTheWind** group in Xcode's Project navigator. In the dialog choose **"Create folder references"** (a blue folder), tick **only the LucasInTheWind app target**, and leave "Copy items if needed" **unticked**. It must appear as a blue folder named `fixtures`.
+3. **Add the fixtures to the app (30 seconds):** in Finder, drag `Handover/fixtures` (in the project root) onto the **LucasInTheWind** group in Xcode's Project navigator. In the dialog choose **"Create folder references"** (a blue folder), tick **only the LucasInTheWind app target**, and leave "Copy items if needed" **unticked**. It must appear as a blue folder named `fixtures`.
 4. Open the assistant panel and paste the prompt below.
 
 ---
@@ -15,7 +14,7 @@
 ## The prompt
 
 ```
-Read ios/CLAUDE.md, then every file in ios/Handover/ in numbered order (00 → 05), before writing code.
+Read CLAUDE.md in the project root, then every file in Handover/ in numbered order (00 → 05), before writing code.
 
 Build "Lucas in the Wind": a personal-use, fully standalone iPhone app (iOS 27, SwiftUI,
 MapLibre Native 7.1.0) that colours terrain by whether the wind blows up, down or across

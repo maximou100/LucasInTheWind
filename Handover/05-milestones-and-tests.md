@@ -3,9 +3,10 @@
 Simulator: **iPhone 18 Pro** (iOS 27.2 runtime, installed). Every milestone ends with: full suite green → screenshot looked at (if UI) → `git commit -m "M<n>: <title>"`.
 
 ## M0: Project wiring
+- Remove the SwiftData template boilerplate (`Item.swift`, `modelContainer`, `@Query`); the app uses no SwiftData.
 - Add MapLibre via SPM (exact 7.1.0). Create the folder layout from 04.
 - **Fixtures in the app bundle:** done by the user in Setup step 4 (`00-START-HERE.md`): `Handover/fixtures` is added as a folder reference and appears in the bundle as **`fixtures`** (lowercase, everywhere in code: device file systems are case-sensitive). If it's missing from the bundle, stop and ask the user; don't edit `project.pbxproj` by hand to add it.
-- **Unit tests read fixtures and goldens straight from disk** via `#filePath` (e.g. `URL(filePath: #filePath)` → up to `ios/` → `Handover/golden/golden-v1.json`). The simulator runs on the Mac's file system, so no bundle copy is needed for tests.
+- **Unit tests read fixtures and goldens straight from disk** via `#filePath` (e.g. `URL(filePath: #filePath)` → up to the project root, the folder containing `LucasInTheWind.xcodeproj` → `Handover/golden/golden-v1.json`). The simulator runs on the Mac's file system, so no bundle copy is needed for tests.
 - `AppEnvironment`: `.fixtures` when launched with `-UseFixtures YES` (default for UI tests and in DEBUG until M2 is done), else `.live`. **Fixture mode makes zero network requests** (see 04 § Map composition, Fixture style).
 - A `.gitignore` for Xcode (xcuserdata, DerivedData, .DS_Store).
 **Exit test:** a unit test loads every fixture file (from disk via `#filePath`) and asserts that it is non-empty and parses (`region-*.json` are arrays; HRDPS has > 100 cells; 36 terrain PNGs are present). An app-launch test in Fixture mode asserts that `Bundle.main` contains `fixtures/terrain/12`.
