@@ -5,6 +5,7 @@
 
 import BackgroundTasks
 import Foundation
+import Network
 import os
 
 private let log = Logger(subsystem: "Max-Leclercq.LucasInTheWind", category: "background")
@@ -18,6 +19,21 @@ enum BackgroundRefresh {
     }
 
     static let timeBudget: Duration = .seconds(25)
+
+    /// Whether the current network path is Wi-Fi (for the "Wi-Fi only" auto-refresh setting).
+    static func isOnWiFi() async -> Bool {
+        await withCheckedContinuation { continuation in
+            let monitor = NWPathMonitor()
+            nonisolated(unsafe) var resumed = false
+            monitor.pathUpdateHandler = { path in
+                guard !resumed else { return }
+                resumed = true
+                monitor.cancel()
+                continuation.resume(returning: path.usesInterfaceType(.wifi))
+            }
+            monitor.start(queue: DispatchQueue(label: "LucasInTheWind.path-check"))
+        }
+    }
 
     static func schedule(after delay: TimeInterval = 3600) async {
         let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
@@ -44,6 +60,14 @@ extension AppModel {
 
     /// Favourite regions (at most 3), each model under the store's cadence and budget, then glanceables.
     func refreshFavouriteRegions() async {
+        switch settings.settings.autoRefresh {
+        case .off:
+            return
+        case .wifiOnly:
+            guard await BackgroundRefresh.isOnWiFi() else { return }
+        case .always:
+            break
+        }
         let favouriteRegions = ForecastStore.regionsForAutoRefresh(regions.records.filter(\.isFavourite).map(\.region))
         for region in favouriteRegions {
             for model in ModelID.allCases {

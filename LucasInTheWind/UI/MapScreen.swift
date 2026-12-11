@@ -11,6 +11,7 @@ struct MapScreen: View {
     let app: AppModel
     @State private var showingSpots = false
     @State private var showingRegions = false
+    @State private var showingSettings = false
     @State private var pendingPin: CLLocationCoordinate2D?
     @State private var pinName = ""
 
@@ -51,7 +52,8 @@ struct MapScreen: View {
             }
         }
         .safeAreaInset(edge: .top) {
-            TopBar(viewModel: viewModel, showingSpots: $showingSpots, showingRegions: $showingRegions)
+            TopBar(viewModel: viewModel, showingSpots: $showingSpots, showingRegions: $showingRegions,
+                   showingSettings: $showingSettings)
         }
         .safeAreaInset(edge: .bottom) {
             VStack(alignment: .leading, spacing: 8) {
@@ -59,11 +61,12 @@ struct MapScreen: View {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .font(.caption)
                         .padding(8)
-                        .background(.regularMaterial, in: Capsule())
+                        .glassEffect()
                         .accessibilityIdentifier("loadError")
                 }
                 HStack(alignment: .bottom) {
-                    LegendChip(mode: viewModel.settings.mode, kiteFilterOn: viewModel.settings.kiteFilterOn)
+                    LegendChip(mode: viewModel.settings.mode, kiteFilterOn: viewModel.settings.kiteFilterOn,
+                               fullScaleText: Format.speed(viewModel.settings.fullScale, app.settings.settings.units))
                     Spacer()
                     StatusChips(viewModel: viewModel)
                 }
@@ -74,9 +77,11 @@ struct MapScreen: View {
         }
         .sheet(item: $viewModel.pointSelection) { selection in
             PointSheet(viewModel: viewModel, spots: app.spots, selection: selection,
-                       briefingGenerator: app.briefingGenerator)
+                       briefingGenerator: app.briefingGenerator, units: app.settings.settings.units)
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                // Opaque, so text keeps its contrast over the coloured map.
+                .presentationBackground(Color(uiColor: .systemBackground))
         }
         .sheet(isPresented: $showingSpots) {
             SpotsScreen(app: app) { spot in
@@ -86,6 +91,19 @@ struct MapScreen: View {
         }
         .sheet(isPresented: $showingRegions) {
             RegionsScreen(app: app) { showingRegions = false }
+        }
+        .sheet(isPresented: $showingSettings) {
+            SettingsScreen(store: app.settings, environment: app.environment)
+                .presentationBackground(Color(uiColor: .systemBackground))
+        }
+        .fullScreenCover(isPresented: Binding(get: { !app.settings.settings.onboardingAcknowledged },
+                                              set: { if !$0 { app.settings.settings.onboardingAcknowledged = true } })) {
+            OnboardingView { app.settings.settings.onboardingAcknowledged = true }
+        }
+        .onChange(of: app.settings.settings) { app.applySettings() }
+        // A stronger tap when the scrubbed hour enters or leaves a kite window at the selected point.
+        .sensoryFeedback(.impact(weight: .heavy), trigger: viewModel.isInWindowAtSelectedHour) { old, new in
+            old != new && viewModel.pointSelection != nil
         }
         .alert("Add spot here", isPresented: Binding(get: { pendingPin != nil }, set: { if !$0 { pendingPin = nil } })) {
             TextField("Name", text: $pinName)
@@ -121,9 +139,10 @@ private struct TopBar: View {
     @Bindable var viewModel: MapViewModel
     @Binding var showingSpots: Bool
     @Binding var showingRegions: Bool
+    @Binding var showingSettings: Bool
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             Picker("Model", selection: $viewModel.model) {
                 ForEach(ModelID.allCases, id: \.self) { model in
                     Text(model.displayName).tag(model)
@@ -132,7 +151,7 @@ private struct TopBar: View {
             .pickerStyle(.segmented)
             .accessibilityIdentifier("modelPicker")
 
-            HStack {
+            HStack(spacing: 2) {
                 Picker("Mode", selection: $viewModel.settings.mode) {
                     ForEach(OverlayMode.allCases, id: \.self) { mode in
                         Text(mode.title).tag(mode)
@@ -141,17 +160,8 @@ private struct TopBar: View {
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("modePicker")
 
-                Button { showingSpots = true } label: {
-                    Image(systemName: "mappin.and.ellipse").frame(width: 32, height: 30)
-                }
-                .accessibilityLabel("Spots")
-                .accessibilityIdentifier("spotsButton")
-
-                Button { showingRegions = true } label: {
-                    Image(systemName: "square.dashed").frame(width: 32, height: 30)
-                }
-                .accessibilityLabel("Regions")
-                .accessibilityIdentifier("regionsButton")
+                iconButton("Spots", "mappin.and.ellipse", id: "spotsButton") { showingSpots = true }
+                iconButton("Regions", "square.dashed", id: "regionsButton") { showingRegions = true }
 
                 Menu {
                     Toggle("Kite filter", isOn: $viewModel.settings.kiteFilterOn)
@@ -164,14 +174,28 @@ private struct TopBar: View {
                     }
                 } label: {
                     Image(systemName: "square.3.layers.3d")
-                        .frame(width: 32, height: 30)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Layers")
+
+                iconButton("Settings", "gearshape", id: "settingsButton") { showingSettings = true }
             }
         }
         .padding(10)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .glassEffect(.regular, in: .rect(cornerRadius: 20))
         .padding(.horizontal)
+    }
+
+    /// An icon button with a 44 × 44 pt hit target and a spoken label.
+    private func iconButton(_ label: String, _ symbol: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
     }
 }
 
@@ -181,8 +205,10 @@ private struct StatusChips: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
             Text(viewModel.region.name)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+                .font(.caption)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .readableChip()
                 .accessibilityIdentifier("regionName")
             if viewModel.environment == .fixtures {
                 let intact = FixtureBundle.isIntact()
@@ -195,19 +221,26 @@ private struct StatusChips: View {
                         .accessibilityIdentifier("dataMode")
                         .accessibilityValue(viewModel.environment.rawValue)
                 }
-                .font(.caption2)
-                .foregroundStyle(intact ? Color.secondary : Color.red)
+                .font(.caption)
+                .foregroundStyle(intact ? Color.primary : Color.red)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(.regularMaterial, in: Capsule())
+                .readableChip()
             }
             Text(viewModel.dataAgeText)
                 .font(.caption)
                 .foregroundStyle(viewModel.isDataOld ? Color.red : Color.primary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(.regularMaterial, in: Capsule())
+                .readableChip()
                 .accessibilityIdentifier("dataAge")
         }
+    }
+}
+
+extension View {
+    /// Liquid Glass with a light tint so small text keeps enough contrast over any map colour.
+    func readableChip<S: Shape>(in shape: S = Capsule()) -> some View {
+        glassEffect(.regular.tint(Color(uiColor: .systemBackground).opacity(0.75)), in: shape)
     }
 }

@@ -36,9 +36,9 @@ enum NotificationPlanner {
         }
     }
 
-    static func content(for alert: WindowAlert, timeZone: TimeZone) -> (title: String, body: String) {
+    static func content(for alert: WindowAlert, timeZone: TimeZone, units: SpeedUnit = .kmh) -> (title: String, body: String) {
         ("Kite window at \(alert.spotName)",
-         "\(GlanceText.windowLine(alert.summary, timeZone: timeZone)) (\(alert.summary.source), "
+         "\(GlanceText.windowLine(alert.summary, timeZone: timeZone, units: units)) (\(alert.summary.source), "
             + "\(alert.summary.window.hours) h). Modelled wind: check conditions on site.")
     }
 }
@@ -64,13 +64,13 @@ final class WindowNotifier {
     /// Posts the alerts that are new and records them; returns what was posted.
     @discardableResult
     func deliver(_ candidates: [WindowAlert], now: Date, timeZone: TimeZone,
-                 minimumHours: Int = NotificationPlanner.defaultMinimumHours) async -> [WindowAlert] {
+                 minimumHours: Int = NotificationPlanner.defaultMinimumHours, units: SpeedUnit = .kmh) async -> [WindowAlert] {
         var notified = (file.load() ?? [:]).filter { $0.value > now }  // forget windows that are over
         let alerts = NotificationPlanner.newAlerts(candidates, alreadyNotified: Set(notified.keys), minimumHours: minimumHours)
         let center = UNUserNotificationCenter.current()
         for alert in alerts {
             let content = UNMutableNotificationContent()
-            let text = NotificationPlanner.content(for: alert, timeZone: timeZone)
+            let text = NotificationPlanner.content(for: alert, timeZone: timeZone, units: units)
             content.title = text.title
             content.body = text.body
             content.sound = .default

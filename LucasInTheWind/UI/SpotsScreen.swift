@@ -130,7 +130,7 @@ struct SpotsScreen: View {
                     Button { onSelect(match.spot) } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(match.spot.name)
-                            Text(match.window.map { "\(GlanceText.windowLine($0, timeZone: .current)) · \($0.source)" }
+                            Text(match.window.map { "\(GlanceText.windowLine($0, timeZone: .current, units: app.settings.settings.units)) · \($0.source)" }
                                  ?? "No matching window")
                                 .font(.caption)
                                 .foregroundStyle(match.window == nil ? Color.secondary : Color.orange)

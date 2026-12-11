@@ -12,12 +12,7 @@ import SwiftUI
 extension ModelID {
     /// Okabe–Ito colours (colour-blind safe); each series also gets its own symbol.
     var chartColor: Color {
-        switch self {
-        case .hrdps: Color(red: 0x00 / 255, green: 0x72 / 255, blue: 0xB2 / 255)
-        case .rdps: Color(red: 0xE6 / 255, green: 0x9F / 255, blue: 0x00 / 255)
-        case .gdps: Color(red: 0x00 / 255, green: 0x9E / 255, blue: 0x73 / 255)
-        case .ecmwf: Color(red: 0xCC / 255, green: 0x79 / 255, blue: 0xA7 / 255)
-        }
+        Color(hex: Palette.models[self] ?? 0x888888)
     }
 }
 
@@ -26,6 +21,7 @@ struct PointSheet: View {
     let spots: SpotsStore
     let selection: PointSelection
     let briefingGenerator: any BriefingGenerator
+    let units: SpeedUnit
 
     @State private var forecast: PointForecast?
     @State private var placeName: String?
@@ -36,11 +32,13 @@ struct PointSheet: View {
     @State private var briefing: BriefingViewModel?
     @State private var briefingSheet: FactSheet?
 
-    init(viewModel: MapViewModel, spots: SpotsStore, selection: PointSelection, briefingGenerator: any BriefingGenerator) {
+    init(viewModel: MapViewModel, spots: SpotsStore, selection: PointSelection, briefingGenerator: any BriefingGenerator,
+         units: SpeedUnit = .kmh) {
         self.viewModel = viewModel
         self.spots = spots
         self.selection = selection
         self.briefingGenerator = briefingGenerator
+        self.units = units
         _spotID = State(initialValue: selection.spotID)
     }
 
@@ -55,7 +53,7 @@ struct PointSheet: View {
                 header
                 if let forecast {
                     PointForecastContent(forecast: forecast, filter: viewModel.settings.filter,
-                                         selectedIndex: viewModel.selectedIndex(in: forecast))
+                                         selectedIndex: viewModel.selectedIndex(in: forecast), units: units)
                     actions
                     // Right under the Briefing button, and scrolled into view when it starts.
                     if let briefing, let briefingSheet {
@@ -71,7 +69,6 @@ struct PointSheet: View {
             }
             .padding()
         }
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pointSheet")
         .onChange(of: briefingSheet) {
             withAnimation { proxy.scrollTo("briefing", anchor: .bottom) }
@@ -84,18 +81,19 @@ struct PointSheet: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.title3.bold())
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pointTitle")
             if let terrain = forecast?.terrain {
                 let aspect = terrain.aspectDeg.map { "faces \(SlopeWindMath.compass8($0))" } ?? "flat"
                 Text("\(Int(terrain.elevation.rounded())) m · slope \(Int(terrain.slopeDeg.rounded()))° · \(aspect)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let forecast {
                 Text(forecast.method == .regionIDW ? "Same model cells as the map"
                                                    : "Point forecast (nearest model cell)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("pointMethod")
             }
         }
@@ -147,7 +145,7 @@ struct PointSheet: View {
         let day = DateInterval(start: Calendar.current.startOfDay(for: viewModel.selectedTime ?? now), duration: 86_400)
         let sheet = FactSheet.make(spotName: title, forecast: forecast, day: day, now: now,
                                    fetchedAt: viewModel.forecasts.values.map(\.fetchedAt).min(),
-                                   runs: viewModel.forecasts.mapValues(\.runInit), timeZone: .current)
+                                   runs: viewModel.forecasts.mapValues(\.runInit), timeZone: .current, units: units)
         let model = BriefingViewModel(generator: briefingGenerator, spotNames: spots.all.map(\.name))
         briefingSheet = sheet
         briefing = model
@@ -158,6 +156,11 @@ struct PointSheet: View {
         do {
             let result = try await viewModel.pointForecast(lat: selection.lat, lon: selection.lon)
             forecast = result
+            // Hours inside any window here, so the scrubber can tap when it crosses a window edge.
+            let windows = result.allAgreeWindows + result.models.flatMap { result.windows(for: $0) }
+            viewModel.selectedPointWindowHours = Set(result.times.filter { time in
+                windows.contains { $0.start <= time && time <= $0.end }
+            })
             shareImage = renderShareImage(result)
         } catch {
             errorText = error.localizedDescription
@@ -168,7 +171,7 @@ struct PointSheet: View {
     /// The charts card as an image for sharing.
     private func renderShareImage(_ forecast: PointForecast) -> Image? {
         let card = PointForecastContent(forecast: forecast, filter: viewModel.settings.filter,
-                                        selectedIndex: viewModel.selectedIndex(in: forecast))
+                                        selectedIndex: viewModel.selectedIndex(in: forecast), units: units)
             .padding()
             .frame(width: 390)
             .background(Color(.systemBackground))
@@ -192,6 +195,7 @@ struct PointForecastContent: View {
     let forecast: PointForecast
     let filter: KiteFilter
     let selectedIndex: Int?
+    var units: SpeedUnit = .kmh
 
     private var selectedTime: Date? { selectedIndex.map { forecast.times[$0] } }
 
@@ -199,10 +203,10 @@ struct PointForecastContent: View {
         VStack(alignment: .leading, spacing: 16) {
             agreementRow
             ChartCard(title: "Wind speed", caption: "Solid: 10 m wind · dotted: gust · band: your kite range") {
-                SpeedChart(forecast: forecast, filter: filter, selected: selectedTime)
+                SpeedChart(forecast: forecast, filter: filter, selected: selectedTime, units: units)
             }
             ChartCard(title: "Upslope component", caption: "Above zero: blowing up the slope") {
-                UpslopeChart(forecast: forecast, selected: selectedTime)
+                UpslopeChart(forecast: forecast, selected: selectedTime, units: units)
             }
             ChartCard(title: "Wind direction", caption: "Arrows point where the wind goes, every 3 h") {
                 DirectionChart(forecast: forecast, selected: selectedTime)
@@ -219,10 +223,8 @@ struct PointForecastContent: View {
         case .low: "Low"
         case .notAvailable: "n/a (fewer than 2 models)"
         }
-        return HStack {
-            Text("Model agreement")
-            Spacer()
-            Text(text).bold()
+        return LabeledContent("Model agreement") {
+            Text(text).bold().foregroundStyle(.primary)
         }
         .font(.subheadline)
         .accessibilityElement(children: .combine)
@@ -237,9 +239,9 @@ private struct ChartCard<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.headline)
+            Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
             content
-            Text(caption).font(.caption).foregroundStyle(.secondary)
+            Text(caption).font(.caption).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -287,18 +289,20 @@ private struct SpeedChart: View {
     let forecast: PointForecast
     let filter: KiteFilter
     let selected: Date?
+    let units: SpeedUnit
 
     var body: some View {
-        let speeds = forecast.points { $0.speed }
-        let gusts = forecast.points { $0.gust }
+        let f = units.factor
+        let speeds = forecast.points { $0.speed * f }
+        let gusts = forecast.points { $0.gust.map { $0 * f } }
         let models = forecast.models
-        let graph = AudioGraph(title: "Wind speed", unit: "m/s", forecast: forecast, points: speeds,
-                               summary: "10 m wind speed per model; kite range \(Int(filter.minSpeed)) to \(Int(filter.maxSpeed)) m/s.")
+        let graph = AudioGraph(title: "Wind speed", unit: units.symbol, forecast: forecast, points: speeds,
+                               summary: "10 m wind speed per model; kite range \(Format.speed(filter.minSpeed, units)) to \(Format.speed(filter.maxSpeed, units)).")
         Chart {
             RectangleMark(xStart: .value("Start", forecast.timeDomain.lowerBound),
                           xEnd: .value("End", forecast.timeDomain.upperBound),
-                          yStart: .value("Kite minimum", filter.minSpeed),
-                          yEnd: .value("Kite maximum", filter.maxSpeed))
+                          yStart: .value("Kite minimum", filter.minSpeed * f),
+                          yEnd: .value("Kite maximum", filter.maxSpeed * f))
                 .foregroundStyle(Color.green.opacity(0.12))
             ForEach(speeds) { point in
                 LineMark(x: .value("Time", point.time), y: .value("Speed", point.value),
@@ -316,7 +320,7 @@ private struct SpeedChart: View {
             }
         }
         .chartForegroundStyleScale(domain: models.map(\.displayName), range: models.map(\.chartColor))
-        .chartYAxisLabel("m/s")
+        .chartYAxisLabel(units.symbol)
         .pointChartTimeAxis(forecast.timeDomain)
         .frame(height: 170)
         .accessibilityChartDescriptor(graph)
@@ -328,13 +332,14 @@ private struct SpeedChart: View {
 private struct UpslopeChart: View {
     let forecast: PointForecast
     let selected: Date?
+    let units: SpeedUnit
 
     var body: some View {
-        let ups = forecast.points { $0.slope?.up }
+        let ups = forecast.points { $0.slope.map { $0.up * units.factor } }
         let models = forecast.models
         let top = max(ups.map(\.value).max() ?? 1, 1)
         let isFlat = forecast.terrain.map { $0.slopeDeg < SlopeWindMath.flatSlopeDeg } ?? false
-        let graph = AudioGraph(title: "Upslope component", unit: "m/s", forecast: forecast, points: ups,
+        let graph = AudioGraph(title: "Upslope component", unit: units.symbol, forecast: forecast, points: ups,
                                summary: "Positive values blow up the slope, negative values down it.")
         Chart {
             RectangleMark(xStart: .value("Start", forecast.timeDomain.lowerBound),
@@ -352,7 +357,7 @@ private struct UpslopeChart: View {
             }
         }
         .chartForegroundStyleScale(domain: models.map(\.displayName), range: models.map(\.chartColor))
-        .chartYAxisLabel("m/s")
+        .chartYAxisLabel(units.symbol)
         .pointChartTimeAxis(forecast.timeDomain)
         .frame(height: 170)
         .accessibilityChartDescriptor(graph)
@@ -365,9 +370,8 @@ private struct UpslopeChart: View {
             } else if isFlat {
                 Text("Flat ground here (< 3°): no upslope component")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
                     .padding(6)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                    .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 6))
             }
         }
     }
@@ -432,8 +436,9 @@ private struct KiteWindowsSection: View {
             }
             ForEach(forecast.models, id: \.self) { model in
                 let windows = forecast.windows(for: model)
-                HStack(alignment: .firstTextBaseline) {
-                    Text(model.displayName).bold().frame(width: 64, alignment: .leading)
+                // Name above the windows: no fixed widths, so nothing clips at large text sizes.
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.displayName).bold()
                     Text(windows.isEmpty ? "No window" : windows.map(Self.describe).joined(separator: "\n"))
                         .foregroundStyle(windows.isEmpty ? .secondary : .primary)
                 }

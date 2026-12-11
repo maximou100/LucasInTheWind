@@ -34,7 +34,8 @@ struct WidgetTimeline: Codable, Sendable, Equatable {
     /// The end of the window's last hour.
     var windowEnd: Date?
 
-    static func make(spotName: String?, next: WindowSummary?, now: Date, timeZone: TimeZone) -> WidgetTimeline {
+    static func make(spotName: String?, next: WindowSummary?, now: Date, timeZone: TimeZone,
+                     units: SpeedUnit = .kmh) -> WidgetTimeline {
         guard let spotName else {
             return WidgetTimeline(generatedAt: now, spotName: nil, headline: "Add a favourite spot", source: nil)
         }
@@ -42,7 +43,7 @@ struct WidgetTimeline: Codable, Sendable, Equatable {
             return WidgetTimeline(generatedAt: now, spotName: spotName, headline: "No window in 48 h", source: nil)
         }
         return WidgetTimeline(generatedAt: now, spotName: spotName,
-                              headline: GlanceText.windowLine(next, timeZone: timeZone),
+                              headline: GlanceText.windowLine(next, timeZone: timeZone, units: units),
                               source: next.model == nil ? "All models agree" : next.model?.displayName,
                               windowStart: next.window.start, windowEnd: next.window.end.addingTimeInterval(3600))
     }

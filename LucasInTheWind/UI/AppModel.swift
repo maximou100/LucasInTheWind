@@ -85,6 +85,7 @@ final class AppModel {
     let regions: RegionsStore
     let offline: OfflineManager
     let glanceables: GlanceablesService
+    let settings: SettingsStore
     /// On-device model, or the fake when launched with `-FakeBriefing valid|invalid` (UI tests).
     let briefingGenerator: any BriefingGenerator
 
@@ -95,6 +96,9 @@ final class AppModel {
         self.environment = environment
         self.sources = sources
         regions = RegionsStore(directory: dataDirectory)
+        settings = SettingsStore(directory: dataDirectory)
+        // UI tests skip the one-time welcome screen.
+        if UserDefaults.standard.bool(forKey: "SkipOnboarding") { settings.settings.onboardingAcknowledged = true }
         spots = SpotsStore(directory: dataDirectory, seed: SpotsStore.bundledSeed())
         map = MapViewModel(environment: environment, sources: sources, region: regions.active)
 
@@ -114,6 +118,17 @@ final class AppModel {
         }
         glanceables = GlanceablesService(environment: environment, sources: sources, spots: spots, regions: regions,
                                          map: map, notifier: WindowNotifier(directory: dataDirectory))
+        applySettings()
+    }
+
+    /// Pushes Settings into the map overlay and the glanceables.
+    func applySettings() {
+        let s = settings.settings
+        map.settings.filter = s.kiteFilter
+        map.settings.fullScale = s.fullScale
+        glanceables.units = s.units
+        glanceables.notificationsOn = s.notificationsOn
+        glanceables.minimumWindowHours = s.minimumWindowHours
     }
 
     /// Opens a spot by id (App Intents, Spotlight).

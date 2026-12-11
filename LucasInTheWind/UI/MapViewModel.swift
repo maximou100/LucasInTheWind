@@ -49,7 +49,16 @@ final class MapViewModel {
     var overlayOpacity = 0.7
     var isPlaying = false
     /// The point whose forecast sheet is open.
-    var pointSelection: PointSelection?
+    var pointSelection: PointSelection? {
+        didSet { if pointSelection == nil { selectedPointWindowHours = [] } }
+    }
+    /// Hours inside any kite window at the selected point (set by the sheet), for the window-boundary haptic.
+    var selectedPointWindowHours: Set<Date> = []
+
+    /// True while the scrubber sits inside a kite window at the selected point.
+    var isInWindowAtSelectedHour: Bool {
+        selectedTime.map { selectedPointWindowHours.contains($0) } ?? false
+    }
 
     private(set) var timeline: [Date] = []
     private(set) var forecasts: [ModelID: RegionForecast] = [:]

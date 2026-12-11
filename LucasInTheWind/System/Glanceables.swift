@@ -54,6 +54,10 @@ final class GlanceablesService {
     private let map: MapViewModel
     let notifier: WindowNotifier
     var timeZone = TimeZone.current
+    /// From Settings: display unit, notification switch and minimum window.
+    var units: SpeedUnit = .kmh
+    var notificationsOn = true
+    var minimumWindowHours = NotificationPlanner.defaultMinimumHours
     /// Favourite spots looked at per refresh (keeps background work inside its time budget).
     static let maximumSpots = 5
 
@@ -108,7 +112,7 @@ final class GlanceablesService {
         let result = try await forecast(for: spot)
         return FactSheet.make(spotName: spot.name, forecast: result.forecast,
                               day: dayInterval(offset: dayOffset, from: now, timeZone: timeZone),
-                              now: now, fetchedAt: result.fetchedAt, runs: result.runs, timeZone: timeZone)
+                              now: now, fetchedAt: result.fetchedAt, runs: result.runs, timeZone: timeZone, units: units)
     }
 
     /// "Wind at <spot> <day>".
@@ -127,7 +131,7 @@ final class GlanceablesService {
         if results.isEmpty, !spots.favouriteSpots.isEmpty {
             return "No forecast is available for your favourite spots right now."
         }
-        return GlanceText.nextWindowAnswer(results, timeZone: timeZone)
+        return GlanceText.nextWindowAnswer(results, timeZone: timeZone, units: units)
     }
 
     /// Recomputes the widget timeline for the top favourite and, if asked, notifies new windows.
@@ -144,13 +148,13 @@ final class GlanceablesService {
         }
         do {
             try WidgetTimelineStore.write(WidgetTimeline.make(spotName: favourites.first?.name, next: topWindow,
-                                                              now: now, timeZone: timeZone))
+                                                              now: now, timeZone: timeZone, units: units))
         } catch {
             log.error("Widget timeline write failed: \(error.localizedDescription, privacy: .public)")
         }
-        if notify {
-            await notifier.deliver(alerts, now: now, timeZone: timeZone)
-        } else if !favourites.isEmpty, environment == .live {
+        if notify, notificationsOn {
+            await notifier.deliver(alerts, now: now, timeZone: timeZone, minimumHours: minimumWindowHours, units: units)
+        } else if !favourites.isEmpty, environment == .live, notificationsOn {
             // Ask once there's something to notify about; never in Fixture mode (UI tests).
             await notifier.requestAuthorizationIfNeeded()
         }

@@ -16,36 +16,39 @@ struct ScrubberView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(viewModel.localTimeLabel)
-                    .font(.headline.monospacedDigit())
-                    .accessibilityIdentifier("scrubberTime")
-                if viewModel.overlayState == .noData {
-                    Text("No data")
-                        .font(.caption.bold())
-                        .foregroundStyle(.red)
-                        .accessibilityIdentifier("noDataLabel")
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(viewModel.localTimeLabel)
+                        .font(.headline.monospacedDigit())
+                        .accessibilityIdentifier("scrubberTime")
+                    if viewModel.overlayState == .noData {
+                        Text("No data")
+                            .font(.caption.bold())
+                            .foregroundStyle(.red)
+                            .accessibilityIdentifier("noDataLabel")
+                    }
+                    Spacer()
                 }
-                Spacer()
+                // Wraps instead of shrinking, so it stays readable at large text sizes.
                 Text(viewModel.scrubberLabel)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("scrubberLabel")
             }
 
-            HStack(spacing: 10) {
+            HStack(spacing: 2) {
                 Button {
                     viewModel.isPlaying.toggle()
                 } label: {
                     Image(systemName: viewModel.isPlaying ? "pause.fill" : "play.fill")
-                        .frame(width: 28, height: 28)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(viewModel.isPlaying ? "Pause" : "Play")
 
                 Button { viewModel.step(by: -1) } label: {
-                    Image(systemName: "chevron.left").frame(width: 24, height: 28)
+                    Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .accessibilityLabel("Previous hour")
                 .accessibilityIdentifier("previousHour")
@@ -60,14 +63,17 @@ struct ScrubberView: View {
                 }
 
                 Button { viewModel.step(by: 1) } label: {
-                    Image(systemName: "chevron.right").frame(width: 24, height: 28)
+                    Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .accessibilityLabel("Next hour")
                 .accessibilityIdentifier("nextHour")
             }
         }
-        .padding(12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .readableChip(in: .rect(cornerRadius: 20))
+        // A light tick per hour while scrubbing or playing (M8 haptics).
+        .sensoryFeedback(.selection, trigger: viewModel.hourIndex)
     }
 }
 
@@ -75,18 +81,20 @@ struct ScrubberView: View {
 struct LegendChip: View {
     let mode: OverlayMode
     let kiteFilterOn: Bool
+    /// "10 m/s", "36 km/h" … in the chosen units.
+    let fullScaleText: String
     @State private var expanded = false
 
     private var entries: [(String, Color)] {
         switch mode {
         case .upDown:
-            [("Upslope", Color(red: 0xE6 / 255, green: 0x61 / 255, blue: 0x00 / 255)),
-             ("Downslope", Color(red: 0x3B / 255, green: 0x6F / 255, blue: 0xB6 / 255)),
-             ("Flat (< 3°)", Color(red: 0xE8 / 255, green: 0xD9 / 255, blue: 0xA8 / 255))]
+            [("Upslope", Color(hex: Palette.upslope)),
+             ("Downslope", Color(hex: Palette.downslope)),
+             ("Flat (< 3°)", Color(hex: Palette.flat))]
         case .cross:
-            [("From the left", Color(red: 0x5E / 255, green: 0x3C / 255, blue: 0x99 / 255)),
-             ("From the right", Color(red: 0x1B / 255, green: 0x9E / 255, blue: 0x77 / 255)),
-             ("Flat (< 3°)", Color(red: 0xE8 / 255, green: 0xD9 / 255, blue: 0xA8 / 255))]
+            [("From the left", Color(hex: Palette.crossFromLeft)),
+             ("From the right", Color(hex: Palette.crossFromRight)),
+             ("Flat (< 3°)", Color(hex: Palette.flat))]
         }
     }
 
@@ -103,9 +111,9 @@ struct LegendChip: View {
                         }
                     }
                     if kiteFilterOn {
-                        Text("Faded: outside your kite filter").foregroundStyle(.secondary)
+                        Text("Faded: outside your kite filter")
                     }
-                    Text("Full colour at 10 m/s").foregroundStyle(.secondary)
+                    Text("Full colour at \(fullScaleText)")
                 } else {
                     HStack(spacing: 4) {
                         ForEach(entries.prefix(2), id: \.0) { entry in
@@ -119,7 +127,8 @@ struct LegendChip: View {
             .foregroundStyle(.primary)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .frame(minHeight: 44)
+            .readableChip(in: .rect(cornerRadius: 14))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("legend")

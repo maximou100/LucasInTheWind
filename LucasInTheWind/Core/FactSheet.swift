@@ -39,6 +39,8 @@ struct FactSheet: Sendable, Equatable {
     let dominantDirection: String?
     /// Run initialisation per model (`nil` value = "latest", meta not trusted).
     let runs: [ModelID: Date?]
+    /// Display unit for speeds in the facts (values are computed in m/s).
+    var units: SpeedUnit = .kmh
     let facts: [Fact]
 
     /// "HRDPS Dec 10 00Z, ECMWF Dec 9 18Z, RDPS latest" for the "Written on-device from …" label.
@@ -54,7 +56,8 @@ struct FactSheet: Sendable, Equatable {
     }
 
     static func make(spotName: String, forecast: PointForecast, day: DateInterval, now: Date,
-                     fetchedAt: Date?, runs: [ModelID: Date?], timeZone: TimeZone) -> FactSheet {
+                     fetchedAt: Date?, runs: [ModelID: Date?], timeZone: TimeZone,
+                     units: SpeedUnit = .kmh) -> FactSheet {
         let hours = forecast.times.indices.filter { day.contains(forecast.times[$0]) && forecast.times[$0] < day.end }
 
         // Windows overlapping the day: all-agree first, then per model.
@@ -83,11 +86,11 @@ struct FactSheet: Sendable, Equatable {
         }
         for summary in windows {
             facts.append("\(summary.source) kite window \(Format.span(summary.window, timeZone)), "
-                         + "mean \(Format.kmh(summary.meanSpeed)) from \(summary.direction), "
+                         + "mean \(Format.speed(summary.meanSpeed, units)) from \(summary.direction), "
                          + "mean upslope \(Format.ms(summary.meanUp))")
         }
         if let speedRange, let direction {
-            facts.append("Wind \(Format.kmhRange(speedRange)), mostly from \(direction)")
+            facts.append("Wind \(Format.speedRange(speedRange, units)), mostly from \(direction)")
         }
         facts.append("Model agreement \(Format.agreement(agreement))")
         if let fetchedAt {
@@ -100,7 +103,7 @@ struct FactSheet: Sendable, Equatable {
         if !runText.isEmpty { facts.append("Runs \(runText.joined(separator: ", "))") }
 
         return FactSheet(spotName: spotName, day: day, windows: windows, agreement: agreement,
-                         speedRange: speedRange, dominantDirection: direction, runs: runs,
+                         speedRange: speedRange, dominantDirection: direction, runs: runs, units: units,
                          facts: facts.enumerated().map { Fact(id: "F\($0.offset + 1)", text: $0.element) })
     }
 
@@ -139,15 +142,19 @@ func dayInterval(offset: Int, from now: Date, timeZone: TimeZone) -> DateInterva
 
 /// Fixed English phrasing for glanceables (numbers come from the data, never from a model).
 enum Format {
-    static func kmh(_ metresPerSecond: Double) -> String {
-        "\(Int((metresPerSecond * 3.6).rounded())) km/h"
+    /// "22 km/h", "6 m/s", "12 kn" (whole numbers in every unit).
+    static func speed(_ metresPerSecond: Double, _ unit: SpeedUnit) -> String {
+        "\(Int((metresPerSecond * unit.factor).rounded())) \(unit.symbol)"
     }
 
     /// "5–14 km/h" (or "5 km/h" when both ends round the same).
-    static func kmhRange(_ range: ClosedRange<Double>) -> String {
-        let lo = Int((range.lowerBound * 3.6).rounded()), hi = Int((range.upperBound * 3.6).rounded())
-        return lo == hi ? "\(lo) km/h" : "\(lo)–\(hi) km/h"
+    static func speedRange(_ range: ClosedRange<Double>, _ unit: SpeedUnit) -> String {
+        let lo = Int((range.lowerBound * unit.factor).rounded()), hi = Int((range.upperBound * unit.factor).rounded())
+        return lo == hi ? "\(lo) \(unit.symbol)" : "\(lo)–\(hi) \(unit.symbol)"
     }
+
+    static func kmh(_ metresPerSecond: Double) -> String { speed(metresPerSecond, .kmh) }
+    static func kmhRange(_ range: ClosedRange<Double>) -> String { speedRange(range, .kmh) }
 
     static func ms(_ metresPerSecond: Double) -> String {
         String(format: "%.1f m/s", metresPerSecond)
@@ -195,9 +202,9 @@ enum Format {
 /// The texts the widget, intents and notifications show.
 enum GlanceText {
     /// "Sat 11:00–15:00 · W 22 km/h · upslope" (01 §Glanceables).
-    static func windowLine(_ summary: WindowSummary, timeZone: TimeZone) -> String {
+    static func windowLine(_ summary: WindowSummary, timeZone: TimeZone, units: SpeedUnit = .kmh) -> String {
         let slope = summary.meanUp >= 0 ? "upslope" : "downslope"
-        return "\(Format.daySpan(summary.window, timeZone)) · \(summary.direction) \(Format.kmh(summary.meanSpeed)) · \(slope)"
+        return "\(Format.daySpan(summary.window, timeZone)) · \(summary.direction) \(Format.speed(summary.meanSpeed, units)) · \(slope)"
     }
 
     /// "Wind at <spot> <day>" answer.
@@ -206,11 +213,11 @@ enum GlanceText {
         if sheet.windows.isEmpty {
             parts.append("no kite window.")
         } else {
-            let lines = sheet.windows.map { "\($0.source) \(Format.span($0.window, timeZone)) from \($0.direction) at \(Format.kmh($0.meanSpeed))" }
+            let lines = sheet.windows.map { "\($0.source) \(Format.span($0.window, timeZone)) from \($0.direction) at \(Format.speed($0.meanSpeed, sheet.units))" }
             parts.append("kite windows: \(lines.joined(separator: "; ")).")
         }
         if let range = sheet.speedRange, let direction = sheet.dominantDirection {
-            parts.append("Wind \(Format.kmhRange(range)), mostly from \(direction).")
+            parts.append("Wind \(Format.speedRange(range, sheet.units)), mostly from \(direction).")
         } else {
             parts.append("No model data for this day.")
         }
@@ -219,11 +226,12 @@ enum GlanceText {
     }
 
     /// "Next kite window" answer over favourites, in favourite order.
-    static func nextWindowAnswer(_ results: [(spotName: String, summary: WindowSummary?)], timeZone: TimeZone) -> String {
+    static func nextWindowAnswer(_ results: [(spotName: String, summary: WindowSummary?)], timeZone: TimeZone,
+                                 units: SpeedUnit = .kmh) -> String {
         guard !results.isEmpty else { return "You have no favourite spots yet. Add one in Lucas in the Wind." }
         let found = results.compactMap { r in r.summary.map { (r.spotName, $0) } }
             .min { $0.1.window.start < $1.1.window.start }
         guard let (name, summary) = found else { return "No kite window in the next 48 h at your favourite spots." }
-        return "Next kite window: \(name), \(windowLine(summary, timeZone: timeZone)) (\(summary.source))."
+        return "Next kite window: \(name), \(windowLine(summary, timeZone: timeZone, units: units)) (\(summary.source))."
     }
 }

@@ -1,0 +1,108 @@
+//
+//  PolishTests.swift
+//  LucasInTheWindTests
+//
+//  M8: colour-blind palette check, settings persistence, units.
+//
+
+import Foundation
+import Testing
+@testable import LucasInTheWind
+
+/// Colour-vision deficiency simulation (Machado, Oliveira & Fernandes 2009, severity 1.0) and CIE76 ΔE in Lab.
+enum ColourVision: String, CaseIterable, Sendable {
+    case normal, protanopia, deuteranopia, tritanopia
+
+    var matrix: [[Double]] {
+        switch self {
+        case .normal: [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+        case .protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]]
+        case .deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]]
+        case .tritanopia: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]]
+        }
+    }
+
+    func lab(_ hex: UInt32) -> (Double, Double, Double) {
+        let c = Palette.rgb(hex)
+        let linear = [c.r, c.g, c.b].map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+        let s = matrix.map { row in min(max(zip(row, linear).map(*).reduce(0, +), 0), 1) }
+        let x = 0.4124 * s[0] + 0.3576 * s[1] + 0.1805 * s[2]
+        let y = 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2]
+        let z = 0.0193 * s[0] + 0.1192 * s[1] + 0.9505 * s[2]
+        func f(_ t: Double) -> Double { t > 0.008856 ? cbrt(t) : 7.787 * t + 16.0 / 116.0 }
+        let fx = f(x / 0.95047), fy = f(y), fz = f(z / 1.08883)
+        return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz))
+    }
+
+    func deltaE(_ a: UInt32, _ b: UInt32) -> Double {
+        let p = lab(a), q = lab(b)
+        return ((p.0 - q.0) * (p.0 - q.0) + (p.1 - q.1) * (p.1 - q.1) + (p.2 - q.2) * (p.2 - q.2)).squareRoot()
+    }
+}
+
+struct ColourBlindPaletteTests {
+    /// Every pair a rider must tell apart on the map stays clearly distinct (ΔE ≥ 25) for every colour vision.
+    /// Measured minimum: 27 (cross-from-right vs flat, protanopia).
+    @Test(arguments: ColourVision.allCases)
+    func overlayPairsStayDistinct(vision: ColourVision) {
+        for (name, a, b) in Palette.overlayPairs {
+            let difference = vision.deltaE(a, b)
+            #expect(difference >= 25, "\(vision.rawValue): \(name) ΔE \(Int(difference))")
+        }
+    }
+
+    /// Model lines in the charts stay distinguishable (ΔE ≥ 15; they're also named in the legend).
+    @Test(arguments: ColourVision.allCases)
+    func modelColoursStayDistinct(vision: ColourVision) {
+        let colours = ModelID.allCases.compactMap { Palette.models[$0] }
+        for i in colours.indices {
+            for j in colours.indices where j > i {
+                #expect(vision.deltaE(colours[i], colours[j]) >= 15, "\(vision.rawValue): models \(i) vs \(j)")
+            }
+        }
+    }
+
+    /// The kernel draws the same hex values the legend and this test use.
+    @Test func kernelUsesThePalette() throws {
+        let kernel = try String(contentsOf: ProjectPaths.root.appending(path: "LucasInTheWind/Render/SlopeWindKernel.metal"),
+                                encoding: .utf8)
+        for hex in [Palette.upslope, Palette.downslope, Palette.crossFromLeft, Palette.crossFromRight, Palette.flat] {
+            #expect(kernel.contains(String(format: "0x%06X", hex)), "kernel lacks \(String(format: "%06X", hex))")
+        }
+    }
+}
+
+@MainActor
+struct SettingsTests {
+    @Test func settingsPersistAndApply() throws {
+        let directory = try makeTemporaryDirectory()
+        let store = SettingsStore(directory: directory)
+        #expect(store.settings == AppSettings())
+        store.settings.units = .knots
+        store.settings.kiteFilter.maxSpeed = 12
+        store.settings.fullScale = 14
+        store.settings.onboardingAcknowledged = true
+        let relaunched = SettingsStore(directory: directory)
+        #expect(relaunched.settings.units == .knots)
+        #expect(relaunched.settings.kiteFilter.maxSpeed == 12)
+        #expect(relaunched.settings.fullScale == 14)
+        #expect(relaunched.settings.onboardingAcknowledged)
+    }
+
+    /// Adding a setting in a later version never resets the others.
+    @Test func missingKeysKeepDefaults() throws {
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"units":"ms","onboardingAcknowledged":true}"#.utf8))
+        #expect(decoded.units == .ms)
+        #expect(decoded.onboardingAcknowledged)
+        #expect(decoded.kiteFilter == KiteFilter())
+        #expect(decoded.autoRefresh == .wifiOnly)
+    }
+
+    @Test func unitsFormatting() {
+        #expect(Format.speed(6.1, .kmh) == "22 km/h")
+        #expect(Format.speed(6.1, .ms) == "6 m/s")
+        #expect(Format.speed(6.1, .knots) == "12 kn")
+        #expect(Format.speedRange(1.4...3.9, .knots) == "3–8 kn")
+        #expect(Format.speedRange(5...5.05, .ms) == "5 m/s")
+    }
+}
