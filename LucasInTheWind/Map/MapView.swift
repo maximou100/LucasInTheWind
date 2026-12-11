@@ -141,7 +141,7 @@ final class MapCoordinator: NSObject {
     private var overlay: OverlayImage?
     private var tileRange: TileRange?
     private var hillshadeOn = true
-    private var overlayOpacity = 0.7
+    private var overlayOpacity = 0.85
     private var shownHash: String?
 
     init(configuration: MapConfiguration) {

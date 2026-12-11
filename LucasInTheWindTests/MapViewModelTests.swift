@@ -110,10 +110,11 @@ import Testing
         viewModel.settings.mode = .cross
         await viewModel.refreshOverlay()
         let cross = try #require(hash(viewModel))
-        viewModel.settings.kiteFilterOn = false
+        #expect(!viewModel.settings.kiteFilterOn)   // off by default
+        viewModel.settings.kiteFilterOn = true
         await viewModel.refreshOverlay()
-        let unfiltered = try #require(hash(viewModel))
-        #expect(Set([upDown, cross, unfiltered]).count == 3)
+        let filtered = try #require(hash(viewModel))
+        #expect(Set([upDown, cross, filtered]).count == 3)
     }
 
     /// Exit test 3: scrubbing between cached hours stays responsive (target < 50 ms per update).

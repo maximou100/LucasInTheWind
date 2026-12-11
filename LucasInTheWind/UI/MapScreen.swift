@@ -208,7 +208,7 @@ private struct TopBar: View {
                     Toggle("Hillshade", isOn: $viewModel.hillshadeOn)
                     Picker("Overlay opacity", selection: $viewModel.overlayOpacity) {
                         Text("40 %").tag(0.4)
-                        Text("70 %").tag(0.7)
+                        Text("85 %").tag(0.85)
                         Text("100 %").tag(1.0)
                     }
                 } label: {

@@ -25,10 +25,12 @@ enum OverlayMode: String, CaseIterable, Sendable, Hashable {
 /// Everything besides the wind that changes the overlay's pixels.
 struct OverlaySettings: Sendable, Hashable {
     var mode: OverlayMode = .upDown
-    var kiteFilterOn = true
+    /// Off by default (user decision, 2026-12-11): with it on, most terrain is dimmed to 25% and the map reads as empty.
+    var kiteFilterOn = false
     var filter = KiteFilter()
-    /// |component| at which the colour is full (01: 10 m/s, adjustable 4–20).
-    var fullScale = 10.0
+    /// |component| at which the colour is full, adjustable 4–20. 6 m/s rather than the spec's 10 (user decision,
+    /// 2026-12-11) so typical 4–8 m/s winds read clearly.
+    var fullScale = AppSettings.defaultFullScale
 }
 
 /// A rendered overlay: the image for MapLibre plus a hash of its bytes (exposed to UI tests).

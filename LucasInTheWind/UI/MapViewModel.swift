@@ -46,7 +46,7 @@ final class MapViewModel {
     var hourIndex = 0
     var hillshadeOn = true
     var arrowsOn = true
-    var overlayOpacity = 0.7
+    var overlayOpacity = 0.85
     var isPlaying = false
     /// The point whose forecast sheet is open.
     var pointSelection: PointSelection? {

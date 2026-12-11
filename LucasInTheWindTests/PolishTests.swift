@@ -89,6 +89,18 @@ struct SettingsTests {
         #expect(relaunched.settings.onboardingAcknowledged)
     }
 
+    /// Settings saved under the old 10 m/s full-colour default move to 6 m/s; a value the user chose stays.
+    @Test func oldFullScaleDefaultMigrates() throws {
+        let decoder = JSONDecoder()
+        let oldDefault = try decoder.decode(AppSettings.self, from: Data(#"{"fullScale":10,"units":"knots"}"#.utf8))
+        #expect(oldDefault.fullScale == 6 && oldDefault.units == .knots)
+        let chosen = try decoder.decode(AppSettings.self, from: Data(#"{"fullScale":14}"#.utf8))
+        #expect(chosen.fullScale == 14)
+        let current = try decoder.decode(AppSettings.self, from: Data(#"{"fullScale":10,"displayDefaultsVersion":2}"#.utf8))
+        #expect(current.fullScale == 10)
+        #expect(OverlaySettings().fullScale == 6 && !OverlaySettings().kiteFilterOn)
+    }
+
     /// Adding a setting in a later version never resets the others.
     @Test func themePersists() throws {
         let directory = try makeTemporaryDirectory()

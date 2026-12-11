@@ -65,13 +65,18 @@ struct AppSettings: Codable, Equatable, Sendable {
     var units: SpeedUnit = .kmh
     var theme: AppTheme = .system
     var kiteFilter = KiteFilter()
-    /// |component| at which overlay colour is full, m/s (01: default 10, adjustable 4–20).
-    var fullScale = 10.0
+    /// |component| at which overlay colour is full, m/s, adjustable 4–20 (01 said 10; 6 since 2026-12-11).
+    var fullScale = AppSettings.defaultFullScale
     var autoRefresh: AutoRefresh = .wifiOnly
     var notificationsOn = true
     /// Notify windows at least this long (hours).
     var minimumWindowHours = NotificationPlanner.defaultMinimumHours
     var onboardingAcknowledged = false
+    /// Bumped when a display default changes, so a value saved under the old default can move with it.
+    var displayDefaultsVersion = AppSettings.currentDisplayDefaultsVersion
+
+    static let defaultFullScale = 6.0
+    static let currentDisplayDefaultsVersion = 2
 
     init() {}
 
@@ -87,6 +92,10 @@ struct AppSettings: Codable, Equatable, Sendable {
         notificationsOn = try c.decodeIfPresent(Bool.self, forKey: .notificationsOn) ?? d.notificationsOn
         minimumWindowHours = try c.decodeIfPresent(Int.self, forKey: .minimumWindowHours) ?? d.minimumWindowHours
         onboardingAcknowledged = try c.decodeIfPresent(Bool.self, forKey: .onboardingAcknowledged) ?? d.onboardingAcknowledged
+        // Settings saved before version 2 hold the old 10 m/s default; a user-chosen value is kept.
+        if try c.decodeIfPresent(Int.self, forKey: .displayDefaultsVersion) == nil, fullScale == 10 {
+            fullScale = d.fullScale
+        }
     }
 }
 
