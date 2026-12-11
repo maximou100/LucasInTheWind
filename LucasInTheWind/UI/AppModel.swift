@@ -85,6 +85,8 @@ final class AppModel {
     let regions: RegionsStore
     let offline: OfflineManager
     let glanceables: GlanceablesService
+    /// On-device model, or the fake when launched with `-FakeBriefing valid|invalid` (UI tests).
+    let briefingGenerator: any BriefingGenerator
 
     init(environment: AppEnvironment) {
         if environment == .fixtures { AppPaths.resetFixtureDataIfRequested() }
@@ -105,6 +107,11 @@ final class AppModel {
                 scratchDirectory: AppPaths.cacheDirectory.appending(path: "offline", directoryHint: .isDirectory))
         }
         offline = OfflineManager(regions: regions, downloader: downloader, includesBasemap: environment == .live)
+        if let fake = UserDefaults.standard.string(forKey: "FakeBriefing").flatMap(FakeBriefingGenerator.Mode.init) {
+            briefingGenerator = FakeBriefingGenerator(mode: fake)
+        } else {
+            briefingGenerator = OnDeviceBriefingGenerator()
+        }
         glanceables = GlanceablesService(environment: environment, sources: sources, spots: spots, regions: regions,
                                          map: map, notifier: WindowNotifier(directory: dataDirectory))
     }

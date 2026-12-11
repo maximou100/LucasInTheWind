@@ -176,4 +176,59 @@ final class LucasInTheWindUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
     }
+
+    /// M7 exit test: with a fake generator, the briefing shows the generated text when it validates
+    /// and the template when it doesn't; the disclaimer is always visible.
+    @MainActor
+    func testBriefingShowsValidTextOrTheTemplate() throws {
+        for (mode, expectedSource, labelPrefix) in [("valid", "onDevice", "Written on-device from"),
+                                                    ("invalid", "template", "Summary from the forecast data")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-UseFixtures", "YES", "-FakeBriefing", mode]
+            app.launch()
+            let map = app.descendants(matching: .any)["map"]
+            XCTAssertTrue(map.waitForExistence(timeout: 10))
+            _ = try waitForOverlay(on: map, prefix: "overlay:hrdps:")
+            map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+
+            let button = app.buttons["briefingButton"]
+            XCTAssertTrue(button.waitForExistence(timeout: 15))
+            let enabled = NSPredicate(format: "isEnabled == true")
+            wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: button)], timeout: 30)
+            button.tap()
+
+            let text = app.staticTexts["briefingText"]
+            let done = NSPredicate(format: "value == %@", expectedSource)
+            wait(for: [XCTNSPredicateExpectation(predicate: done, object: text)], timeout: 15)
+            XCTAssertTrue(app.staticTexts["briefingLabel"].label.hasPrefix(labelPrefix), "\(mode): \(app.staticTexts["briefingLabel"].label)")
+            XCTAssertTrue(app.staticTexts["briefingDisclaimer"].exists)
+            if mode == "invalid" {
+                XCTAssertFalse(text.label.contains("99"), "an unvalidated number reached the screen")
+                XCTAssertFalse(text.label.lowercased().contains("safe"))
+            }
+            attachScreenshot(of: app, named: "Briefing (\(mode) generator)")
+            app.terminate()
+        }
+    }
+
+    /// M7: the natural-language request becomes editable chips and a ranked list of spots.
+    @MainActor
+    func testAskTurnsARequestIntoChipsAndMatches() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UseFixtures", "YES", "-ResetLocalData", "YES"]
+        app.launch()
+        let button = app.buttons["spotsButton"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.tap()
+
+        let field = app.textFields["askField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("SW wind tomorrow near Bow Lake\n")
+
+        XCTAssertTrue(app.descendants(matching: .any)["filterChips"].waitForExistence(timeout: 30))
+        let firstMatch = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'match.'")).firstMatch
+        XCTAssertTrue(firstMatch.waitForExistence(timeout: 60), "no ranked spots")
+        attachScreenshot(of: app, named: "Ask: chips and matches")
+    }
 }

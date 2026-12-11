@@ -37,7 +37,16 @@ struct FactSheet: Sendable, Equatable {
     /// Speed range over the day across models with data, m/s.
     let speedRange: ClosedRange<Double>?
     let dominantDirection: String?
+    /// Run initialisation per model (`nil` value = "latest", meta not trusted).
+    let runs: [ModelID: Date?]
     let facts: [Fact]
+
+    /// "HRDPS Dec 10 00Z, ECMWF Dec 9 18Z, RDPS latest" for the "Written on-device from …" label.
+    var runLabel: String {
+        ModelID.allCases.compactMap { model in
+            runs[model].map { "\(model.displayName) \($0.map(Format.runTime) ?? "latest")" }
+        }.joined(separator: ", ")
+    }
 
     /// "F1: …" lines, the form handed to the language model in M7.
     var text: String {
@@ -91,7 +100,7 @@ struct FactSheet: Sendable, Equatable {
         if !runText.isEmpty { facts.append("Runs \(runText.joined(separator: ", "))") }
 
         return FactSheet(spotName: spotName, day: day, windows: windows, agreement: agreement,
-                         speedRange: speedRange, dominantDirection: direction,
+                         speedRange: speedRange, dominantDirection: direction, runs: runs,
                          facts: facts.enumerated().map { Fact(id: "F\($0.offset + 1)", text: $0.element) })
     }
 

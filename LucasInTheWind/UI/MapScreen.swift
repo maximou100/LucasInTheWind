@@ -73,7 +73,8 @@ struct MapScreen: View {
             .padding(.bottom, 4)
         }
         .sheet(item: $viewModel.pointSelection) { selection in
-            PointSheet(viewModel: viewModel, spots: app.spots, selection: selection)
+            PointSheet(viewModel: viewModel, spots: app.spots, selection: selection,
+                       briefingGenerator: app.briefingGenerator)
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         }

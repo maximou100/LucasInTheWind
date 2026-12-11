@@ -25,6 +25,7 @@ struct PointSheet: View {
     let viewModel: MapViewModel
     let spots: SpotsStore
     let selection: PointSelection
+    let briefingGenerator: any BriefingGenerator
 
     @State private var forecast: PointForecast?
     @State private var placeName: String?
@@ -32,11 +33,14 @@ struct PointSheet: View {
     /// The spot this sheet shows; set when a plain point is saved as a favourite pin.
     @State private var spotID: String?
     @State private var shareImage: Image?
+    @State private var briefing: BriefingViewModel?
+    @State private var briefingSheet: FactSheet?
 
-    init(viewModel: MapViewModel, spots: SpotsStore, selection: PointSelection) {
+    init(viewModel: MapViewModel, spots: SpotsStore, selection: PointSelection, briefingGenerator: any BriefingGenerator) {
         self.viewModel = viewModel
         self.spots = spots
         self.selection = selection
+        self.briefingGenerator = briefingGenerator
         _spotID = State(initialValue: selection.spotID)
     }
 
@@ -45,6 +49,7 @@ struct PointSheet: View {
     private var title: String { spot?.name ?? placeName ?? coordinateText }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
@@ -52,6 +57,11 @@ struct PointSheet: View {
                     PointForecastContent(forecast: forecast, filter: viewModel.settings.filter,
                                          selectedIndex: viewModel.selectedIndex(in: forecast))
                     actions
+                    // Right under the Briefing button, and scrolled into view when it starts.
+                    if let briefing, let briefingSheet {
+                        BriefingCard(briefing: briefing, sheet: briefingSheet)
+                            .id("briefing")
+                    }
                 } else if let errorText {
                     ContentUnavailableView("No forecast here", systemImage: "wind",
                                            description: Text(errorText))
@@ -63,6 +73,10 @@ struct PointSheet: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pointSheet")
+        .onChange(of: briefingSheet) {
+            withAnimation { proxy.scrollTo("briefing", anchor: .bottom) }
+        }
+        }
         .task(id: selection.id) { await load() }
     }
 
@@ -104,6 +118,13 @@ struct PointSheet: View {
                 Label(isFavourite ? "Favourite" : "Add to favourites", systemImage: isFavourite ? "star.fill" : "star")
             }
             .accessibilityIdentifier("favouriteButton")
+            Button {
+                Task { await startBriefing() }
+            } label: {
+                Label("Briefing", systemImage: "text.bubble")
+            }
+            .disabled(forecast == nil || isBriefingWriting)
+            .accessibilityIdentifier("briefingButton")
             Spacer()
             if let shareImage {
                 ShareLink(item: shareImage, preview: SharePreview(title, image: shareImage)) {
@@ -112,6 +133,25 @@ struct PointSheet: View {
             }
         }
         .buttonStyle(.bordered)
+    }
+
+    private var isBriefingWriting: Bool {
+        if case .writing = briefing?.state { return true }
+        return false
+    }
+
+    /// A briefing for the day of the map's selected hour, from this point's fact sheet.
+    private func startBriefing() async {
+        guard let forecast else { return }
+        let now = viewModel.environment.now()
+        let day = DateInterval(start: Calendar.current.startOfDay(for: viewModel.selectedTime ?? now), duration: 86_400)
+        let sheet = FactSheet.make(spotName: title, forecast: forecast, day: day, now: now,
+                                   fetchedAt: viewModel.forecasts.values.map(\.fetchedAt).min(),
+                                   runs: viewModel.forecasts.mapValues(\.runInit), timeZone: .current)
+        let model = BriefingViewModel(generator: briefingGenerator, spotNames: spots.all.map(\.name))
+        briefingSheet = sheet
+        briefing = model
+        await model.run(for: sheet)
     }
 
     private func load() async {
@@ -469,5 +509,51 @@ private extension View {
         #else
         self
         #endif
+    }
+}
+
+/// The briefing card: validated sentences only, the fixed label, and an always-visible disclaimer.
+private struct BriefingCard: View {
+    let briefing: BriefingViewModel
+    let sheet: FactSheet
+
+    private var sentences: [String] {
+        switch briefing.state {
+        case .idle: []
+        case let .writing(sentences), let .done(sentences, _): sentences
+        }
+    }
+
+    private var sourceValue: String {
+        switch briefing.state {
+        case .done(_, .onDevice): "onDevice"
+        case .done(_, .template): "template"
+        case .writing: "writing"
+        case .idle: "idle"
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Briefing", systemImage: "text.bubble").font(.headline)
+            if sentences.isEmpty {
+                ProgressView().frame(maxWidth: .infinity)
+            } else {
+                Text(sentences.joined(separator: " "))
+                    .font(.body)
+                    .accessibilityIdentifier("briefingText")
+                    .accessibilityValue(sourceValue)
+            }
+            Text(briefing.label(for: sheet))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("briefingLabel")
+            Text("Modelled wind. Not an avalanche forecast or a safety assessment. Check avalanche.ca and conditions on site.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("briefingDisclaimer")
+        }
+        .padding(12)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
     }
 }
