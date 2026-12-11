@@ -167,6 +167,19 @@ final class LucasInTheWindUITests: XCTestCase {
         XCTAssertTrue(bow.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["storageFooter"].exists)
         attachScreenshot(of: app, named: "Regions")
+
+        // Every row lists its offline size; the editor renames the region.
+        let size = app.staticTexts["regionSize.bow-summit"]
+        XCTAssertTrue(size.label.contains("MB") || size.label.contains("GB"), size.label)
+        app.buttons["editRegion.bow-summit"].tap()
+        let name = app.textFields["regionName"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["deleteRegion"].isEnabled, "the only region can't be deleted")
+        attachScreenshot(of: app, named: "Edit region")
+        name.tap()
+        name.clearAndType("Bow Pass")
+        app.buttons["saveRegion"].tap()
+        XCTAssertTrue(app.buttons["region.bow-summit"].staticTexts["Bow Pass"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -346,5 +359,13 @@ final class LucasInTheWindUITests: XCTestCase {
         XCTAssertTrue(developer.label.contains("Max Leclercq"), developer.label)
         XCTAssertTrue(app.descendants(matching: .any)["aboutVersion"].label.contains("1.0"))
         attachScreenshot(of: app, named: "Settings: About")
+    }
+}
+
+extension XCUIElement {
+    /// Replaces a text field's contents.
+    func clearAndType(_ text: String) {
+        let current = (value as? String) ?? ""
+        typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + text)
     }
 }

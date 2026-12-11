@@ -82,7 +82,8 @@ struct SlopeWindMapView: UIViewRepresentable {
         // Keep showing the position dot once the user has allowed location.
         let status = CLLocationManager().authorizationStatus
         map.showsUserLocation = status == .authorizedWhenInUse || status == .authorizedAlways
-        map.minimumZoomLevel = 7
+        // Low enough to pan between countries; the overlay only draws over loaded regions anyway.
+        map.minimumZoomLevel = 3
         // Keep the attribution button visible above the bottom controls (02 §C).
         map.attributionButtonPosition = .bottomRight
         map.attributionButtonMargins = CGPoint(x: 12, y: 250)

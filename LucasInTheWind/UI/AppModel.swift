@@ -154,6 +154,23 @@ final class AppModel {
         map.selectPoint(lat: spot.lat, lon: spot.lon, spotID: spot.id)
     }
 
+    /// Deletes a region and its offline download. If it was on the map, the map moves to the next region.
+    func deleteRegion(_ id: String) async {
+        guard regions.records.count > 1 else { return }
+        let wasActive = id == regions.activeID
+        if regions.record(id)?.download != nil {
+            await offline.removeDownload(id)
+        }
+        regions.remove(id)
+        if wasActive { map.show(region: regions.active) }
+    }
+
+    /// Renames a region, keeping the map's copy in step.
+    func renameRegion(_ id: String, to name: String) {
+        regions.rename(id, to: name)
+        if id == map.region.id, let region = regions.record(id)?.region { map.renameRegion(region.name) }
+    }
+
     /// A 40 × 40 km region centred on the visible map.
     func addRegionAtMapCentre() {
         let centre = map.cameraCentre ?? map.region.centre

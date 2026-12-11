@@ -87,10 +87,22 @@ final class RegionsStore {
         save()
     }
 
-    /// Removes a region (not the active one). Its download must be removed first.
+    /// Removes a region; its download must be removed first. The last region can't be removed.
+    /// Removing the active region makes the most recently opened other region active.
     func remove(_ id: String) {
-        guard id != activeID else { return }
+        guard records.count > 1, records.contains(where: { $0.id == id }) else { return }
         records.removeAll { $0.id == id }
+        if id == activeID, let next = records.max(by: { $0.lastOpened < $1.lastOpened }) {
+            activeID = next.id
+        }
+        save()
+    }
+
+    /// Renames a region; blank names are ignored.
+    func rename(_ id: String, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let index = records.firstIndex(where: { $0.id == id }) else { return }
+        records[index].region.name = trimmed
         save()
     }
 

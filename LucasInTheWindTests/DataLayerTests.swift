@@ -136,6 +136,11 @@ struct ParserTests {
             #expect(error.localizedDescription.contains("<html><body>Sign in"))
         }
 
+        // Out of the model's domain: an empty 200 body (seen live for HRDPS over San Francisco) or no cells.
+        #expect(throws: OpenMeteoParser.ParseError.noCells) { try OpenMeteoParser.regionGrid(from: Data()) }
+        #expect(throws: OpenMeteoParser.ParseError.noCells) { try OpenMeteoParser.regionGrid(from: Data("[]".utf8)) }
+        #expect(OpenMeteoParser.ParseError.noCells.localizedDescription.contains("doesn’t cover this area"))
+
         #expect(try OpenMeteoParser.regionGrid(from: Data("[\(good)]".utf8)).cells.count == 1)
         #expect(try OpenMeteoParser.regionGrid(from: Data(good.utf8)).cells.count == 1)
     }

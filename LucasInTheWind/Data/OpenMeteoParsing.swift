@@ -56,6 +56,8 @@ enum OpenMeteoParser {
 
     /// A multi-cell response is a JSON array; a single-cell one is a bare object.
     static func regionGrid(from data: Data) throws -> RegionGrid {
+        // Outside a model's domain (seen for HRDPS over San Francisco) Open-Meteo answers 200 with an empty body.
+        guard data.contains(where: { !" \n\r\t".utf8.contains($0) }) else { throw ParseError.noCells }
         let decoder = JSONDecoder()
         let responses: [CellResponse]
         do {
@@ -231,7 +233,7 @@ extension OpenMeteoParser {
 extension OpenMeteoParser.ParseError: LocalizedError {
     var errorDescription: String? {
         switch self {
-        case .noCells: "Open-Meteo returned no grid cells for this region."
+        case .noCells: "This model doesn’t cover this area. Pick another model."
         case let .badTime(text): "Open-Meteo sent an unreadable time “\(text)”."
         case let .seriesLengthMismatch(cell, variable): "Open-Meteo sent a short \(variable) series (cell \(cell))."
         case let .timeAxisMismatch(cell): "Open-Meteo cells disagree on the time axis (cell \(cell))."

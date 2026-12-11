@@ -130,6 +130,11 @@ final class MapViewModel {
         self.clock = now ?? { environment.now() }
     }
 
+    /// A rename changes only the label; the forecasts and terrain stay loaded.
+    func renameRegion(_ name: String) {
+        region.name = name
+    }
+
     /// Switches the map to another region: drops everything derived from the old one.
     /// The screen's `.task(id: region.id)` then calls `load()`.
     func show(region newRegion: Region) {

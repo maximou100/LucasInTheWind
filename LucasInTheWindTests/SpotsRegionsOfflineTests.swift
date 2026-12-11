@@ -83,6 +83,32 @@ struct RegionsStoreTests {
         #expect(store.favouriteCount == 3)
     }
 
+    @Test func renameAndDeleteIncludingTheActiveRegion() throws {
+        let directory = try makeTemporaryDirectory()
+        var now = Date(timeIntervalSince1970: 0)
+        let store = RegionsStore(directory: directory, now: { now })
+        store.rename("bow-summit", to: "  ")                  // blank: ignored
+        store.rename("bow-summit", to: "  Bow Pass ")
+        #expect(store.active.name == "Bow Pass")
+
+        store.remove("bow-summit")                            // the last region stays
+        #expect(store.records.count == 1)
+
+        now += 60
+        store.add(.around(lat: 51.43, lon: -116.18, id: "louise", name: "Louise"))
+        now += 60
+        store.add(.around(lat: 51.2, lon: -116.0, id: "kootenay", name: "Kootenay"))
+        store.activate("kootenay")
+        store.activate("bow-summit")                          // most recent → kootenay is next in line
+        store.remove("bow-summit")
+        #expect(store.activeID == "kootenay")
+        #expect(store.record("bow-summit") == nil)
+
+        let relaunched = RegionsStore(directory: directory)
+        #expect(relaunched.records.map(\.id) == ["louise", "kootenay"])
+        #expect(relaunched.activeID == "kootenay")
+    }
+
     @Test func regionAroundASpotIs40By40Km() {
         let region = Region.around(lat: 51.67, lon: -116.46, id: "x", name: "X")
         let size = region.sizeKm
