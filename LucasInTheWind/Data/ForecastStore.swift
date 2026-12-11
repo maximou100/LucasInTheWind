@@ -92,6 +92,7 @@ actor ForecastStore: ForecastSource {
         case backingOff(until: Date)
     }
 
+
     /// At most this many regions (favourites) are refreshed automatically.
     static let autoRefreshRegionLimit = 3
     /// A point forecast covers all four models in one request: counted as 4 calls.
@@ -310,6 +311,17 @@ actor ForecastStore: ForecastSource {
             try JSONEncoder().encode(info).write(to: infoURL, options: .atomic)
         } catch {
             // A failed cache write only costs a future refetch.
+        }
+    }
+}
+
+extension ForecastStore.StoreError: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case let .budgetExhausted(used, cost):
+            "Today's Open-Meteo budget is used up (\(used) calls; this region needs \(cost)). It resets at midnight UTC."
+        case let .backingOff(until):
+            "Open-Meteo asked the app to slow down. Next try after \(until.formatted(date: .omitted, time: .shortened))."
         }
     }
 }

@@ -117,6 +117,35 @@ struct ParserTests {
         #expect(OpenMeteoParser.apiErrorReason(in: Data(#"{"latitude":51.6}"#.utf8)) == nil)
         #expect(OpenMeteoParser.apiErrorReason(in: Data("[]".utf8)) == nil)
     }
+
+    /// A bad cell inside an array names the failing field, not a generic "isn't in the correct format".
+    @Test func unreadableRegionSaysWhatFailed() throws {
+        let good = #"{"latitude":51.6,"longitude":-116.5,"elevation":2000,"utc_offset_seconds":0,"hourly":{"time":["2026-12-10T00:00"],"wind_speed_10m":[1],"wind_direction_10m":[2],"wind_gusts_10m":[3],"wind_speed_700hPa":[4],"wind_direction_700hPa":[5]}}"#
+        let badCell = good.replacingOccurrences(of: #""elevation":2000"#, with: #""elevation":null"#)
+        let array = Data("[\(good),\(badCell)]".utf8)
+        #expect(throws: OpenMeteoParser.ParseError.unreadable(detail: "null value at [1].elevation (\(ByteCountFormatter.string(fromByteCount: Int64(array.count), countStyle: .file)))")) {
+            try OpenMeteoParser.regionGrid(from: array)
+        }
+
+        let html = Data("<html><body>Sign in to Wi-Fi</body></html>".utf8)
+        do {
+            _ = try OpenMeteoParser.regionGrid(from: html)
+            Issue.record("HTML should not parse")
+        } catch {
+            #expect(error.localizedDescription.contains("not JSON"))
+            #expect(error.localizedDescription.contains("<html><body>Sign in"))
+        }
+
+        #expect(try OpenMeteoParser.regionGrid(from: Data("[\(good)]".utf8)).cells.count == 1)
+        #expect(try OpenMeteoParser.regionGrid(from: Data(good.utf8)).cells.count == 1)
+    }
+
+    @Test func dataErrorsReadAsSentences() {
+        #expect(OpenMeteoError.rateLimited.localizedDescription.contains("rate limit"))
+        #expect(OpenMeteoError.api(reason: "Hourly API request limit exceeded.").localizedDescription
+                == "Open-Meteo: Hourly API request limit exceeded.")
+        #expect(ForecastStore.StoreError.budgetExhausted(used: 7990, cost: 400).localizedDescription.contains("budget"))
+    }
 }
 
 struct MetaTrustTests {

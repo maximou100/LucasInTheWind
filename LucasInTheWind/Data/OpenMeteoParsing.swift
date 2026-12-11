@@ -19,6 +19,8 @@ enum OpenMeteoParser {
         case badTime(String)
         case seriesLengthMismatch(cell: Int, variable: String)
         case timeAxisMismatch(cell: Int)
+        /// The body isn't the expected JSON; `detail` says where it failed and how the body starts.
+        case unreadable(detail: String)
     }
 
     private struct CellResponse: Decodable {
@@ -56,10 +58,16 @@ enum OpenMeteoParser {
     static func regionGrid(from data: Data) throws -> RegionGrid {
         let decoder = JSONDecoder()
         let responses: [CellResponse]
-        if let array = try? decoder.decode([CellResponse].self, from: data) {
-            responses = array
-        } else {
-            responses = [try decoder.decode(CellResponse.self, from: data)]
+        do {
+            // Decide by the first byte, so a bad cell inside an array reports its own error
+            // instead of a misleading "expected an object" from the single-cell fallback.
+            if data.first(where: { !" \n\r\t".utf8.contains($0) }) == UInt8(ascii: "[") {
+                responses = try decoder.decode([CellResponse].self, from: data)
+            } else {
+                responses = [try decoder.decode(CellResponse.self, from: data)]
+            }
+        } catch let error as DecodingError {
+            throw ParseError.unreadable(detail: describe(error, data: data))
         }
         guard let first = responses.first else { throw ParseError.noCells }
 
@@ -87,6 +95,30 @@ enum OpenMeteoParser {
             ))
         }
         return RegionGrid(times: times, cells: cells)
+    }
+
+    /// A short, specific account of a decoding failure: the field that failed and, for a body
+    /// that isn't JSON at all, how it starts (e.g. an HTML page from a captive portal).
+    static func describe(_ error: DecodingError, data: Data) -> String {
+        func path(_ context: DecodingError.Context) -> String {
+            let keys = context.codingPath.map { $0.intValue.map { "[\($0)]" } ?? $0.stringValue }
+            return keys.isEmpty ? "" : " at \(keys.joined(separator: "."))"
+        }
+        let size = ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
+        switch error {
+        case let .keyNotFound(key, context):
+            return "missing \(key.stringValue)\(path(context)) (\(size))"
+        case let .valueNotFound(_, context):
+            return "null value\(path(context)) (\(size))"
+        case let .typeMismatch(_, context):
+            return "unexpected value\(path(context)) (\(size))"
+        case .dataCorrupted:
+            let start = String(decoding: data.prefix(80), as: UTF8.self)
+                .replacingOccurrences(of: "\n", with: " ")
+            return data.isEmpty ? "empty response" : "not JSON (\(size)), starts “\(start)”"
+        @unknown default:
+            return "unreadable (\(size))"
+        }
     }
 
     /// Parses Open-Meteo's `yyyy-MM-ddTHH:mm` local time (with the response's UTC offset) to an instant.
@@ -193,5 +225,17 @@ extension OpenMeteoParser {
         times.indices.last { hour in
             cells.contains { $0.wind(hourIndex: hour, level: .surface10m) != nil }
         }.map { times[$0] }
+    }
+}
+
+extension OpenMeteoParser.ParseError: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case .noCells: "Open-Meteo returned no grid cells for this region."
+        case let .badTime(text): "Open-Meteo sent an unreadable time “\(text)”."
+        case let .seriesLengthMismatch(cell, variable): "Open-Meteo sent a short \(variable) series (cell \(cell))."
+        case let .timeAxisMismatch(cell): "Open-Meteo cells disagree on the time axis (cell \(cell))."
+        case let .unreadable(detail): "Open-Meteo response unreadable: \(detail)."
+        }
     }
 }

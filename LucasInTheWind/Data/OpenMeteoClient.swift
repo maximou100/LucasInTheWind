@@ -70,6 +70,16 @@ enum OpenMeteoError: Error, Equatable {
     }
 }
 
+extension OpenMeteoError: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case .rateLimited: "Open-Meteo's rate limit was reached. The app will retry after a pause."
+        case let .api(reason): "Open-Meteo: \(reason)"
+        case let .http(status): "Open-Meteo answered HTTP \(status)."
+        }
+    }
+}
+
 /// Raw Open-Meteo calls. Caching, budget and backoff live in `ForecastStore`.
 struct OpenMeteoClient: Sendable {
     let transport: any HTTPTransport
