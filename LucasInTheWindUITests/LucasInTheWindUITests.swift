@@ -281,15 +281,17 @@ final class LucasInTheWindUITests: XCTestCase {
         issues += try auditIssues(app, screen: "Settings")
 
         for issue in issues { print("AUDIT ISSUE \(issue)") }
+        // Real issues first: with continueAfterFailure = false, an expected failure would otherwise end the
+        // test before this assertion runs (it once passed while ignoring a real issue).
+        let real = issues.filter { !$0.hasPrefix(Self.knownArtefactMarker) }
+        XCTAssertTrue(real.isEmpty, "\(real.count) accessibility issues:\n" + real.joined(separator: "\n"))
         // Known audit artefacts are reported as expected failures (visible in every test report), never dropped.
-        let known = issues.filter { $0.hasPrefix(Self.knownArtefactMarker) }
-        for issue in known {
+        continueAfterFailure = true
+        for issue in issues where issue.hasPrefix(Self.knownArtefactMarker) {
             XCTExpectFailure("Known accessibility-audit artefact, see `knownArtefact(_:screen:app:)`", strict: false) {
                 XCTFail(issue)
             }
         }
-        let real = issues.filter { !$0.hasPrefix(Self.knownArtefactMarker) }
-        XCTAssertTrue(real.isEmpty, "\(real.count) accessibility issues:\n" + real.joined(separator: "\n"))
     }
 
     private static let knownArtefactMarker = "KNOWN "
@@ -326,5 +328,23 @@ final class LucasInTheWindUITests: XCTestCase {
             return true
         }
         return issues
+    }
+
+    /// Settings shows the About section (version, build, developer) and the theme choice; the map has a locate button.
+    @MainActor
+    func testSettingsAboutThemeAndLocateButton() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UseFixtures", "YES", "-SkipOnboarding", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["locateButton"].waitForExistence(timeout: 10))
+        app.buttons["settingsButton"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["themePicker"].exists)
+        let developer = app.descendants(matching: .any)["aboutDeveloper"]
+        for _ in 0..<6 where !developer.isHittable { app.swipeUp() }
+        XCTAssertTrue(developer.exists)
+        XCTAssertTrue(developer.label.contains("Max Leclercq"), developer.label)
+        XCTAssertTrue(app.descendants(matching: .any)["aboutVersion"].label.contains("1.0"))
+        attachScreenshot(of: app, named: "Settings: About")
     }
 }

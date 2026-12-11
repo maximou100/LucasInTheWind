@@ -3,6 +3,7 @@
 //  LucasInTheWind
 //
 
+import CoreLocation
 import MapLibre
 import SwiftUI
 import UIKit
@@ -67,6 +68,8 @@ struct SlopeWindMapView: UIViewRepresentable {
     var arrowsVersion: String = ""
     /// Wind at a coordinate for the arrows; `nil` = no arrow there.
     var windAt: (Double, Double) -> WindVector? = { _, _ in nil }
+    /// A new value centres the map on the user's location.
+    var locateRequest: UUID?
 
     func makeCoordinator() -> MapCoordinator {
         MapCoordinator(configuration: configuration)
@@ -76,6 +79,9 @@ struct SlopeWindMapView: UIViewRepresentable {
         let map = MLNMapView(frame: .zero, styleURL: configuration.styleURL)
         map.delegate = context.coordinator
         map.logoView.isHidden = true
+        // Keep showing the position dot once the user has allowed location.
+        let status = CLLocationManager().authorizationStatus
+        map.showsUserLocation = status == .authorizedWhenInUse || status == .authorizedAlways
         map.minimumZoomLevel = 7
         // Keep the attribution button visible above the bottom controls (02 §C).
         map.attributionButtonPosition = .bottomRight
@@ -94,6 +100,7 @@ struct SlopeWindMapView: UIViewRepresentable {
         context.coordinator.showSpots(spots)
         context.coordinator.windAt = windAt
         context.coordinator.updateArrows(version: arrowsVersion)
+        context.coordinator.locate(locateRequest)
         context.coordinator.update(overlay: overlay, tileRange: tileRange,
                                    hillshadeOn: hillshadeOn, overlayOpacity: overlayOpacity)
     }
@@ -125,6 +132,8 @@ final class MapCoordinator: NSObject {
     private var framedRegionID: String?
     var windAt: (Double, Double) -> WindVector? = { _, _ in nil }
     private var arrowsVersion: String?
+    private var handledLocateRequest: UUID?
+    private let locationManager = CLLocationManager()
     private let configuration: MapConfiguration
     private var styleLoaded = false
     private var cameraPlaced = false
@@ -186,6 +195,17 @@ final class MapCoordinator: NSObject {
             MLNCoordinateBoundsMake(CLLocationCoordinate2D(latitude: b.south, longitude: b.west),
                                     CLLocationCoordinate2D(latitude: b.north, longitude: b.east)),
             edgePadding: UIEdgeInsets(top: 110, left: 12, bottom: 220, right: 12), animated: true, completionHandler: nil)
+    }
+
+    /// Shows the blue dot and centres on it (following until the user pans). Asks for permission the first time.
+    func locate(_ request: UUID?) {
+        guard let request, request != handledLocateRequest, let map = mapView else { return }
+        handledLocateRequest = request
+        if locationManager.authorizationStatus == .notDetermined {
+            locationManager.requestWhenInUseAuthorization()
+        }
+        map.showsUserLocation = true
+        map.setUserTrackingMode(.follow, animated: true, completionHandler: nil)
     }
 
     /// Rebuilds the arrows when the overlay (or toggle) changed; camera moves rebuild them too.

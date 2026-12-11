@@ -5,6 +5,7 @@
 
 import CoreLocation
 import SwiftUI
+import UIKit
 
 /// The home screen: slope-wind map with model picker, mode toggle, scrubber, legend and data age (01 §1).
 struct MapScreen: View {
@@ -12,6 +13,8 @@ struct MapScreen: View {
     @State private var showingSpots = false
     @State private var showingRegions = false
     @State private var showingSettings = false
+    @State private var locationDenied = false
+    @Environment(\.openURL) private var openURL
     @State private var pendingPin: CLLocationCoordinate2D?
     @State private var pinName = ""
 
@@ -40,7 +43,8 @@ struct MapScreen: View {
                                  spots: spotMarkers,
                                  region: viewModel.region,
                                  arrowsVersion: viewModel.arrowsVersion,
-                                 windAt: { viewModel.arrowsOn ? viewModel.displayedWind(lat: $0, lon: $1) : nil })
+                                 windAt: { viewModel.arrowsOn ? viewModel.displayedWind(lat: $0, lon: $1) : nil },
+                                 locateRequest: viewModel.locateRequest)
                     .ignoresSafeArea()
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Slope wind map")
@@ -57,18 +61,45 @@ struct MapScreen: View {
         }
         .safeAreaInset(edge: .bottom) {
             VStack(alignment: .leading, spacing: 8) {
-                if let error = viewModel.loadError {
-                    Label(error, systemImage: "exclamationmark.triangle")
-                        .font(.caption)
-                        .padding(8)
-                        .glassEffect()
-                        .accessibilityIdentifier("loadError")
+                if let problem = viewModel.loadError ?? viewModel.slowLoadNotice
+                    ?? viewModel.modelErrors[viewModel.model].map({ "\(viewModel.model.displayName) unavailable: \($0)" }) {
+                    HStack(spacing: 8) {
+                        Label(problem, systemImage: "exclamationmark.triangle")
+                            .font(.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Retry") { Task { await viewModel.retry() } }
+                            .font(.caption.bold())
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("retryButton")
+                    }
+                    .padding(.horizontal, 10)
+                    .readableChip(in: .rect(cornerRadius: 14))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("loadError")
                 }
                 HStack(alignment: .bottom) {
                     LegendChip(mode: viewModel.settings.mode, kiteFilterOn: viewModel.settings.kiteFilterOn,
                                fullScaleText: Format.speed(viewModel.settings.fullScale, app.settings.settings.units))
                     Spacer()
-                    StatusChips(viewModel: viewModel)
+                    VStack(alignment: .trailing, spacing: 8) {
+                        Button {
+                            let status = CLLocationManager().authorizationStatus
+                            if status == .denied || status == .restricted {
+                                locationDenied = true
+                            } else {
+                                viewModel.locateRequest = UUID()
+                            }
+                        } label: {
+                            Image(systemName: "location.fill")
+                                .font(.title3)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Circle())
+                        }
+                        .readableChip(in: Circle())
+                        .accessibilityLabel("Show my location")
+                        .accessibilityIdentifier("locateButton")
+                        StatusChips(viewModel: viewModel)
+                    }
                 }
                 ScrubberView(viewModel: viewModel)
             }
@@ -104,6 +135,14 @@ struct MapScreen: View {
         // A stronger tap when the scrubbed hour enters or leaves a kite window at the selected point.
         .sensoryFeedback(.impact(weight: .heavy), trigger: viewModel.isInWindowAtSelectedHour) { old, new in
             old != new && viewModel.pointSelection != nil
+        }
+        .alert("Location is off", isPresented: $locationDenied) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Allow location for Lucas in the Wind in Settings to see where you are on the map. Your location never leaves this iPhone.")
         }
         .alert("Add spot here", isPresented: Binding(get: { pendingPin != nil }, set: { if !$0 { pendingPin = nil } })) {
             TextField("Name", text: $pinName)

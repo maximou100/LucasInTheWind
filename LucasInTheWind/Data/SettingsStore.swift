@@ -46,8 +46,24 @@ enum AutoRefresh: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 }
 
+/// Appearance: follow the iPhone, or force light or dark.
+enum AppTheme: String, Codable, CaseIterable, Sendable, Identifiable {
+    case system, light, dark
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .system: "iPhone"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+}
+
 struct AppSettings: Codable, Equatable, Sendable {
     var units: SpeedUnit = .kmh
+    var theme: AppTheme = .system
     var kiteFilter = KiteFilter()
     /// |component| at which overlay colour is full, m/s (01: default 10, adjustable 4–20).
     var fullScale = 10.0
@@ -64,6 +80,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = AppSettings()
         units = try c.decodeIfPresent(SpeedUnit.self, forKey: .units) ?? d.units
+        theme = try c.decodeIfPresent(AppTheme.self, forKey: .theme) ?? d.theme
         kiteFilter = try c.decodeIfPresent(KiteFilter.self, forKey: .kiteFilter) ?? d.kiteFilter
         fullScale = try c.decodeIfPresent(Double.self, forKey: .fullScale) ?? d.fullScale
         autoRefresh = try c.decodeIfPresent(AutoRefresh.self, forKey: .autoRefresh) ?? d.autoRefresh

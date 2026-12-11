@@ -90,6 +90,13 @@ struct SettingsTests {
     }
 
     /// Adding a setting in a later version never resets the others.
+    @Test func themePersists() throws {
+        let directory = try makeTemporaryDirectory()
+        SettingsStore(directory: directory).settings.theme = .dark
+        #expect(SettingsStore(directory: directory).settings.theme == .dark)
+        #expect(AppSettings().theme == .system)
+    }
+
     @Test func missingKeysKeepDefaults() throws {
         let decoded = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"units":"ms","onboardingAcknowledged":true}"#.utf8))
         #expect(decoded.units == .ms)

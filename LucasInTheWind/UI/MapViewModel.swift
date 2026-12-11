@@ -52,6 +52,9 @@ final class MapViewModel {
     var pointSelection: PointSelection? {
         didSet { if pointSelection == nil { selectedPointWindowHours = [] } }
     }
+    /// Changes each time the user asks to centre the map on their location.
+    var locateRequest: UUID?
+
     /// Hours inside any kite window at the selected point (set by the sheet), for the window-boundary haptic.
     var selectedPointWindowHours: Set<Date> = []
 
@@ -66,6 +69,36 @@ final class MapViewModel {
     private(set) var overlay: OverlayImage?
     private(set) var overlayState: OverlayState = .loading
     private(set) var loadError: String?
+    /// What loading is doing now (shown instead of a bare "Loading…").
+    private(set) var loadStage: LoadStage = .idle
+    /// Why a model has no forecast (e.g. a failed request); shown instead of spinning.
+    private(set) var modelErrors: [ModelID: String] = [:]
+    /// Set when loading takes unusually long, naming the step it's waiting for.
+    private(set) var slowLoadNotice: String?
+    /// Terrain tiles that couldn't be fetched (their area stays transparent).
+    private(set) var missingTerrainTiles = 0
+
+    enum LoadStage: Equatable {
+        case idle
+        case forecasts
+        case terrain(done: Int, total: Int)
+        case preparing
+        case ready
+        case failed
+
+        var text: String {
+            switch self {
+            case .idle, .forecasts: "Loading forecasts…"
+            case let .terrain(done, total): "Loading terrain \(done)/\(total)…"
+            case .preparing: "Preparing the map…"
+            case .ready: "Ready"
+            case .failed: "Couldn't load"
+            }
+        }
+    }
+
+    /// A load that takes longer than this shows which step it's waiting for.
+    static let slowLoadThreshold: Duration = .seconds(45)
     /// Observed on purpose: `overlayRequest` reads it first, so its arrival must re-trigger the overlay task.
     private var renderer: OverlayRenderer?
     /// Duration of the last overlay update (scrub → image ready), for the M3 timing report.
@@ -101,10 +134,24 @@ final class MapViewModel {
     /// The screen's `.task(id: region.id)` then calls `load()`.
     func show(region newRegion: Region) {
         guard newRegion.id != region.id else { return }
+        region = newRegion
+        resetForReload()
+    }
+
+    /// Retry after a failure or a stall: drops everything derived from the region and loads again.
+    func retry() async {
+        resetForReload()
+        await load()
+    }
+
+    private func resetForReload() {
         loadTask?.cancel()
         prefetchTask?.cancel()
         loadTask = nil
-        region = newRegion
+        loadStage = .idle
+        modelErrors = [:]
+        slowLoadNotice = nil
+        missingTerrainTiles = 0
         forecasts = [:]
         timeline = []
         tileRange = nil
@@ -163,7 +210,11 @@ final class MapViewModel {
     }
 
     var dataAgeText: String {
-        guard let age = dataAge else { return loadError == nil ? "Loading…" : "No data" }
+        guard let age = dataAge else {
+            if modelErrors[model] != nil { return "\(model.displayName) unavailable" }
+            if loadError != nil { return "No data" }
+            return loadStage == .ready ? "No data" : loadStage.text
+        }
         let minutes = Int(age / 60)
         if minutes < 1 { return "Updated just now" }
         if minutes < 60 { return "Updated \(minutes) min ago" }
@@ -189,21 +240,48 @@ final class MapViewModel {
         let region = self.region
         let range = TileRange.covering(region.bounds, zoom: SlopeWindMath.terrainZoom)
         tileRange = range
+        let watchdog = Task { [weak self] in
+            try? await Task.sleep(for: Self.slowLoadThreshold)
+            guard let self, !Task.isCancelled, self.region.id == region.id,
+                  self.loadStage != .ready, self.loadStage != .failed else { return }
+            self.slowLoadNotice = "Still waiting: \(self.loadStage.text.lowercased()) Check the connection, or retry."
+            log.error("Slow load at stage \(self.loadStage.text, privacy: .public)")
+        }
+        defer { watchdog.cancel() }
+
         do {
+            // 1. Forecasts: every model independently; a failure is recorded, never swallowed.
+            loadStage = .forecasts
             let source = sources.forecast
             var loaded: [ModelID: RegionForecast] = [:]
-            await withTaskGroup(of: (ModelID, RegionForecast?).self) { group in
+            var errors: [ModelID: String] = [:]
+            await withTaskGroup(of: (ModelID, Result<RegionForecast, any Error>).self) { group in
                 for model in ModelID.allCases {
-                    group.addTask { (model, try? await source.region(region, model: model)) }
+                    group.addTask {
+                        do { return (model, .success(try await source.region(region, model: model))) }
+                        catch { return (model, .failure(error)) }
+                    }
                 }
-                for await (model, forecast) in group {
-                    loaded[model] = forecast
+                for await (model, result) in group {
+                    switch result {
+                    case let .success(forecast): loaded[model] = forecast
+                    case let .failure(error):
+                        errors[model] = error.localizedDescription
+                        log.error("\(model.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+                    }
                 }
             }
-            forecasts = loaded.compactMapValues { $0 }
+            guard region.id == self.region.id, !Task.isCancelled else { return }
+            forecasts = loaded
+            modelErrors = errors
 
-            let mosaic = try await sources.terrain.mosaic(zoom: range.zoom, xs: range.xs, ys: range.ys)
+            // 2. Terrain: each tile retried once; a tile that still fails stays transparent instead of failing all.
+            let mosaic = try await loadTerrain(range)
+            guard region.id == self.region.id, !Task.isCancelled else { return }
             self.mosaic = mosaic
+
+            // 3. GPU preparation.
+            loadStage = .preparing
             let field = await Self.buildField(mosaic: mosaic, range: range)
             let renderer = try OverlayRenderer()
             try await renderer.setTerrain(field)
@@ -216,13 +294,50 @@ final class MapViewModel {
             if forecasts.isEmpty {
                 loadError = environment == .fixtures && region.id != Region.bowSummit.id
                     ? "Fixture data covers Bow Summit only."
-                    : "No forecast could be loaded."
+                    : "No forecast could be loaded. \(errors.values.first ?? "")"
             }
-            log.info("Loaded \(self.forecasts.count) models, \(self.timeline.count) hours, terrain \(field.width)×\(field.height)")
+            loadStage = .ready
+            log.info("Loaded \(self.forecasts.count) models, \(self.timeline.count) hours, terrain \(field.width)×\(field.height), \(self.missingTerrainTiles) tiles missing")
         } catch {
+            loadStage = .failed
             loadError = error.localizedDescription
             log.error("Load failed: \(error.localizedDescription, privacy: .public)")
         }
+    }
+
+    /// All tiles of the range, concurrently, each tried twice. Throws only if no tile at all could be loaded.
+    private func loadTerrain(_ range: TileRange) async throws -> TerrainMosaic {
+        let terrain = sources.terrain
+        let total = range.xs.count * range.ys.count
+        loadStage = .terrain(done: 0, total: total)
+        var tiles: [ElevationTile] = []
+        var failures = 0
+        var lastError: (any Error)?
+        await withTaskGroup(of: Result<ElevationTile, any Error>.self) { group in
+            for x in range.xs {
+                for y in range.ys {
+                    group.addTask {
+                        do { return .success(try await terrain.tile(z: range.zoom, x: x, y: y)) }
+                        catch {
+                            do { return .success(try await terrain.tile(z: range.zoom, x: x, y: y)) }
+                            catch { return .failure(error) }
+                        }
+                    }
+                }
+            }
+            for await result in group {
+                switch result {
+                case let .success(tile): tiles.append(tile)
+                case let .failure(error):
+                    failures += 1
+                    lastError = error
+                }
+                loadStage = .terrain(done: tiles.count + failures, total: total)
+            }
+        }
+        missingTerrainTiles = failures
+        if tiles.isEmpty, let lastError { throw lastError }
+        return TerrainMosaic(zoom: range.zoom, tiles: tiles)
     }
 
     /// Hourly instants from the current hour to the furthest model horizon.

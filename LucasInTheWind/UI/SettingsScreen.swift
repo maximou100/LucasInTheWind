@@ -38,6 +38,18 @@ struct SettingsScreen: View {
                 }
 
                 Section {
+                    Picker("Theme", selection: $store.settings.theme) {
+                        ForEach(AppTheme.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("themePicker")
+                } header: {
+                    SectionHeader("Appearance")
+                } footer: {
+                    SectionFooter("“iPhone” follows your iPhone's light or dark setting.")
+                }
+
+                Section {
                     SettingStepper("Minimum speed: \(speed(store.settings.kiteFilter.minSpeed))",
                                    value: $store.settings.kiteFilter.minSpeed,
                                    in: 1...(store.settings.kiteFilter.maxSpeed - 1))
@@ -114,6 +126,17 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier("settingsDisclaimer")
                 } header: {
                     SectionHeader("Safety")
+                }
+
+                Section {
+                    LabeledContent("Version", value: AppInfo.version)
+                        .accessibilityIdentifier("aboutVersion")
+                    LabeledContent("Build", value: AppInfo.build)
+                        .accessibilityIdentifier("aboutBuild")
+                    LabeledContent("Developer", value: AppInfo.developer)
+                        .accessibilityIdentifier("aboutDeveloper")
+                } header: {
+                    SectionHeader("About")
                 }
             }
             .navigationTitle("Settings")
@@ -195,4 +218,17 @@ struct AttributionsView: View {
         .navigationTitle("About the data")
         .accessibilityIdentifier("attributions")
     }
+}
+
+/// Version and build from the app bundle; the developer's name.
+enum AppInfo {
+    static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
+    }
+
+    static var build: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "–"
+    }
+
+    static let developer = "Max Leclercq"
 }

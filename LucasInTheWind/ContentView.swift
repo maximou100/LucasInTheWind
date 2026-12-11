@@ -12,6 +12,16 @@ struct ContentView: View {
 
     var body: some View {
         MapScreen(app: app)
+            .preferredColorScheme(colorScheme)
+    }
+
+    /// `nil` follows the iPhone's appearance.
+    private var colorScheme: ColorScheme? {
+        switch app.settings.settings.theme {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
     }
 }
 
