@@ -32,7 +32,10 @@ struct LucasInTheWindApp: App {
                 }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { Task { await BackgroundRefresh.schedule() } }
+            if phase == .background {
+                app.backUpIfEnabled()
+                Task { await BackgroundRefresh.schedule() }
+            }
         }
         .backgroundTask(.appRefresh(BackgroundRefresh.taskIdentifier)) {
             await app.backgroundRefresh()

@@ -86,6 +86,8 @@ final class AppModel {
     let offline: OfflineManager
     let glanceables: GlanceablesService
     let settings: SettingsStore
+    /// iCloud backup of settings, spots and regions (Live mode only).
+    let backup: CloudBackup
     /// On-device model, or the fake when launched with `-FakeBriefing valid|invalid` (UI tests).
     let briefingGenerator: any BriefingGenerator
 
@@ -95,6 +97,14 @@ final class AppModel {
         let sources = DataSources.make(for: environment)
         self.environment = environment
         self.sources = sources
+        if environment == .live {
+            AppPaths.excludeCachesFromBackup()
+            backup = CloudBackup.live(directory: dataDirectory)
+            // A fresh install with a backup in iCloud starts from it.
+            if backup.hasNoLocalData, backup.info != nil { try? backup.restore() }
+        } else {
+            backup = CloudBackup(storage: nil, directory: dataDirectory)
+        }
         regions = RegionsStore(directory: dataDirectory)
         settings = SettingsStore(directory: dataDirectory)
         // UI tests skip the one-time welcome screen.
@@ -119,6 +129,26 @@ final class AppModel {
         glanceables = GlanceablesService(environment: environment, sources: sources, spots: spots, regions: regions,
                                          map: map, notifier: WindowNotifier(directory: dataDirectory))
         applySettings()
+    }
+
+    /// Replaces settings, spots and regions with the iCloud backup and reloads everything from it.
+    /// Offline downloads belong to one iPhone, so restored regions start as not downloaded.
+    func restoreFromBackup() throws {
+        try backup.restore()
+        settings.reload()
+        spots.reload()
+        regions.reload()
+        for record in regions.records where record.download != nil {
+            regions.setDownload(record.id, nil)
+        }
+        applySettings()
+        map.show(region: regions.active)
+    }
+
+    /// Backs up when the app leaves the screen, if the user wants backups.
+    func backUpIfEnabled() {
+        guard settings.settings.iCloudBackupOn, backup.isAvailable else { return }
+        backup.backUpQuietly()
     }
 
     /// Pushes Settings into the map overlay and the glanceables.

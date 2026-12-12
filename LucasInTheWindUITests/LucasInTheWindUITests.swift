@@ -353,6 +353,11 @@ final class LucasInTheWindUITests: XCTestCase {
         app.buttons["settingsButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["themePicker"].exists)
+        let aiStatus = app.descendants(matching: .any)["aiStatus"]
+        for _ in 0..<6 where !aiStatus.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.descendants(matching: .any)["lastBackup"].exists)
+        XCTAssertTrue(app.switches["aiBriefingsToggle"].exists)
+        attachScreenshot(of: app, named: "Settings: iCloud and AI")
         let developer = app.descendants(matching: .any)["aboutDeveloper"]
         for _ in 0..<6 where !developer.isHittable { app.swipeUp() }
         XCTAssertTrue(developer.exists)

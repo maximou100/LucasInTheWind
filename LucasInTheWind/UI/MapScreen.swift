@@ -114,7 +114,7 @@ struct MapScreen: View {
         }
         .sheet(item: $viewModel.pointSelection) { selection in
             PointSheet(viewModel: viewModel, spots: app.spots, selection: selection,
-                       briefingGenerator: app.briefingGenerator, units: app.settings.settings.units)
+                       briefingGenerator: app.settings.settings.aiBriefingsOn ? app.briefingGenerator : DisabledBriefingGenerator(), units: app.settings.settings.units)
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 // Opaque, so text keeps its contrast over the coloured map.
@@ -130,7 +130,7 @@ struct MapScreen: View {
             RegionsScreen(app: app) { showingRegions = false }
         }
         .sheet(isPresented: $showingSettings) {
-            SettingsScreen(store: app.settings, environment: app.environment)
+            SettingsScreen(store: app.settings, environment: app.environment, app: app)
                 .presentationBackground(Color(uiColor: .systemBackground))
         }
         .fullScreenCover(isPresented: Binding(get: { !app.settings.settings.onboardingAcknowledged },

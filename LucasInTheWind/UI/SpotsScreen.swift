@@ -151,7 +151,7 @@ struct SpotsScreen: View {
         let text = askText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         isAsking = true
-        filter = await NLFilterService().parse(text)
+        filter = await NLFilterService(usesModel: app.settings.settings.aiSearchOn).parse(text)
         await rank()
         isAsking = false
     }

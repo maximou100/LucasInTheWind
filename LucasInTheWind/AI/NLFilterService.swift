@@ -108,8 +108,11 @@ extension SpotFilter {
 
 /// Parses requests with the on-device model when available (merged with the keyword parse), else keywords only.
 struct NLFilterService: Sendable {
+    /// `false` when the user turned AI search off: keywords only.
+    var usesModel = true
+
     func parse(_ text: String) async -> SpotFilter {
-        guard case .available = SystemLanguageModel.default.availability else { return SpotFilter.parse(text) }
+        guard usesModel, case .available = SystemLanguageModel.default.availability else { return SpotFilter.parse(text) }
         do {
             let session = LanguageModelSession(instructions: """
                 Turn a snowkiter's request into a filter. Only fill fields the person actually said. \

@@ -150,6 +150,14 @@ struct BriefingViewModelTests {
         #expect(model.label(for: sheet).hasSuffix("data. Check the chart."))
     }
 
+    /// AI briefings turned off in Settings: the template, saying why.
+    @Test func disabledBriefingsUseTheTemplate() async {
+        let model = await run(DisabledBriefingGenerator())
+        let template = BriefingTemplate.sentences(for: sheet, timeZone: mountain)
+        #expect(model.state == .done(template, .template(reason: "AI briefings are off in Settings")))
+        #expect(model.label(for: sheet).contains("AI briefings are off in Settings"))
+    }
+
     /// M7 exit test: an invalid briefing is replaced by the template.
     @Test func invalidGenerationFallsBackToTheTemplate() async {
         let model = await run(ScriptedGenerator(available: true, script: .drafts([

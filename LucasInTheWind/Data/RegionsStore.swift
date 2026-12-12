@@ -59,6 +59,13 @@ final class RegionsStore {
         }
     }
 
+    /// Re-reads the file (after a restore from iCloud).
+    func reload() {
+        guard let saved = file.load(), !saved.records.isEmpty else { return }
+        records = saved.records
+        activeID = saved.records.contains { $0.id == saved.activeID } ? saved.activeID : saved.records[0].id
+    }
+
     var active: Region {
         record(activeID)?.region ?? .bowSummit
     }

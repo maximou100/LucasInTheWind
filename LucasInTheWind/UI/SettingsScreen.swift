@@ -16,12 +16,29 @@ extension Color {
 struct SettingsScreen: View {
     @Bindable var store: SettingsStore
     let environment: AppEnvironment
+    let app: AppModel
     @Environment(\.dismiss) private var dismiss
+    @State private var confirmRestore = false
+    @State private var backupMessage: String?
+
+    private var backup: CloudBackup { app.backup }
 
     private var units: SpeedUnit { store.settings.units }
 
     private func speed(_ ms: Double) -> String {
         Format.speed(ms, units)
+    }
+
+    private var lastBackupText: String {
+        guard let info = backup.info else { return "Never" }
+        return "\(info.date.formatted(date: .abbreviated, time: .shortened)), \(info.device)"
+    }
+
+    private var backupFooter: String {
+        if environment == .fixtures { return "Backup is off in Fixture mode; test data never leaves the device." }
+        if !backup.isAvailable { return "Sign in to iCloud in the iPhone's Settings to back up." }
+        return "Settings, spots, favourites and regions are copied to your iCloud when you leave the app, "
+            + "and restored automatically if you reinstall. Forecasts and offline maps download again."
     }
 
     var body: some View {
@@ -99,6 +116,63 @@ struct SettingsScreen: View {
                     SectionFooter("iOS decides when background refreshes run. Only favourite regions (up to 3) refresh automatically.")
                 }
 
+                Section {
+                    Toggle("Back up to iCloud", isOn: $store.settings.iCloudBackupOn)
+                        .disabled(!backup.isAvailable)
+                        .accessibilityIdentifier("iCloudBackupToggle")
+                    LabeledContent("Last backup", value: lastBackupText)
+                        .accessibilityIdentifier("lastBackup")
+                    Button("Back Up Now") {
+                        do {
+                            try backup.backUp()
+                            backupMessage = "Backed up."
+                        } catch {
+                            backupMessage = error.localizedDescription
+                        }
+                    }
+                    .disabled(!backup.isAvailable)
+                    .accessibilityIdentifier("backUpNow")
+                    Button("Restore from iCloud…") { confirmRestore = true }
+                        .disabled(!backup.isAvailable || backup.info == nil)
+                        .accessibilityIdentifier("restoreBackup")
+                    if let message = backupMessage ?? backup.lastError {
+                        Text(message).font(.footnote)
+                    }
+                } header: {
+                    SectionHeader("iCloud Backup")
+                } footer: {
+                    SectionFooter(backupFooter)
+                }
+                .confirmationDialog("Restore from iCloud?", isPresented: $confirmRestore, titleVisibility: .visible) {
+                    Button("Replace This iPhone's Data", role: .destructive) {
+                        do {
+                            try app.restoreFromBackup()
+                            backupMessage = "Restored from the backup."
+                        } catch {
+                            backupMessage = error.localizedDescription
+                        }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Your settings, spots, favourites and regions on this iPhone are replaced by the backup from \(lastBackupText). Offline downloads aren't included.")
+                }
+
+                Section {
+                    LabeledContent("On-device model", value: OnDeviceAI.status.description)
+                        .accessibilityIdentifier("aiStatus")
+                    Toggle("Spot briefings", isOn: $store.settings.aiBriefingsOn)
+                        .accessibilityIdentifier("aiBriefingsToggle")
+                    Toggle("Plain-language spot search", isOn: $store.settings.aiSearchOn)
+                        .accessibilityIdentifier("aiSearchToggle")
+                } header: {
+                    SectionHeader("On-device AI")
+                } footer: {
+                    SectionFooter("Apple Intelligence runs on this iPhone; nothing is sent anywhere. It only words facts "
+                                  + "taken from the forecast: every number and name it writes is checked against the data, "
+                                  + "and if a check fails you see a plain summary instead. Turned off, briefings use the "
+                                  + "plain summary and search uses keywords.")
+                }
+
                 #if DEBUG
                 Section {
                     Picker("Data source", selection: Binding(
@@ -135,8 +209,15 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier("aboutBuild")
                     LabeledContent("Developer", value: AppInfo.developer)
                         .accessibilityIdentifier("aboutDeveloper")
+                    LabeledContent("AI", value: "Apple Foundation Models, on-device")
+                        .accessibilityIdentifier("aboutAI")
+                    LabeledContent("Map engine", value: "MapLibre Native \(MapLibreInfo.frameworkVersion ?? "")")
+                    LabeledContent("Weather", value: "Open-Meteo: HRDPS, RDPS, GDPS, ECMWF")
                 } header: {
                     SectionHeader("About")
+                } footer: {
+                    SectionFooter("No account and no tracking. Your data stays on this iPhone, and in your own iCloud "
+                                  + "when backup is on.")
                 }
             }
             .navigationTitle("Settings")

@@ -72,6 +72,12 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Notify windows at least this long (hours).
     var minimumWindowHours = NotificationPlanner.defaultMinimumHours
     var onboardingAcknowledged = false
+    /// Back up settings, spots and regions to iCloud when the app goes to the background.
+    var iCloudBackupOn = true
+    /// Spot briefings written by the on-device model (off → the plain template summary).
+    var aiBriefingsOn = true
+    /// "Ask" in Spots read by the on-device model (off → keyword matching only).
+    var aiSearchOn = true
     /// Bumped when a display default changes, so a value saved under the old default can move with it.
     var displayDefaultsVersion = AppSettings.currentDisplayDefaultsVersion
 
@@ -92,6 +98,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         notificationsOn = try c.decodeIfPresent(Bool.self, forKey: .notificationsOn) ?? d.notificationsOn
         minimumWindowHours = try c.decodeIfPresent(Int.self, forKey: .minimumWindowHours) ?? d.minimumWindowHours
         onboardingAcknowledged = try c.decodeIfPresent(Bool.self, forKey: .onboardingAcknowledged) ?? d.onboardingAcknowledged
+        iCloudBackupOn = try c.decodeIfPresent(Bool.self, forKey: .iCloudBackupOn) ?? d.iCloudBackupOn
+        aiBriefingsOn = try c.decodeIfPresent(Bool.self, forKey: .aiBriefingsOn) ?? d.aiBriefingsOn
+        aiSearchOn = try c.decodeIfPresent(Bool.self, forKey: .aiSearchOn) ?? d.aiSearchOn
         // Settings saved before version 2 hold the old 10 m/s default; a user-chosen value is kept.
         if try c.decodeIfPresent(Int.self, forKey: .displayDefaultsVersion) == nil, fullScale == 10 {
             fullScale = d.fullScale
@@ -110,6 +119,11 @@ final class SettingsStore {
 
     init(directory: URL) {
         file = JSONFile(url: directory.appending(path: "settings.json"))
+        settings = file.load() ?? AppSettings()
+    }
+
+    /// Re-reads the file (after a restore from iCloud).
+    func reload() {
         settings = file.load() ?? AppSettings()
     }
 }

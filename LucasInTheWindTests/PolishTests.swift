@@ -125,3 +125,55 @@ struct SettingsTests {
         #expect(Format.speedRange(5...5.05, .ms) == "5 m/s")
     }
 }
+
+/// iCloud backup with an in-memory store in place of iCloud key-value storage.
+private final class MemoryBackupStorage: BackupStorage {
+    var values: [String: Data] = [:]
+    func data(forKey key: String) -> Data? { values[key] }
+    func setData(_ data: Data, forKey key: String) { values[key] = data }
+    func synchronize() -> Bool { true }
+}
+
+@MainActor
+struct CloudBackupTests {
+    @Test func backUpAndRestoreUserData() throws {
+        let storage = MemoryBackupStorage()
+        let phone = try makeTemporaryDirectory()
+        let settings = SettingsStore(directory: phone)
+        settings.settings.units = .knots
+        let regions = RegionsStore(directory: phone)
+        regions.add(.around(lat: 51.43, lon: -116.18, id: "louise", name: "Louise"))
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let backup = CloudBackup(storage: storage, directory: phone, deviceName: "Max's iPhone", now: { date })
+        try backup.backUp()
+        #expect(backup.info == CloudBackup.Info(date: date, device: "Max's iPhone"))
+
+        // A new iPhone (empty folder) sees the backup and restores it.
+        let newPhone = try makeTemporaryDirectory()
+        let restored = CloudBackup(storage: storage, directory: newPhone)
+        #expect(restored.hasNoLocalData && restored.info?.device == "Max's iPhone")
+        try restored.restore()
+        #expect(!restored.hasNoLocalData)
+        #expect(SettingsStore(directory: newPhone).settings.units == .knots)
+        #expect(RegionsStore(directory: newPhone).record("louise") != nil)
+    }
+
+    @Test func nothingToRestoreAndNoICloud() throws {
+        let empty = CloudBackup(storage: MemoryBackupStorage(), directory: try makeTemporaryDirectory())
+        #expect(throws: CloudBackup.BackupError.nothingToRestore) { try empty.restore() }
+        let signedOut = CloudBackup(storage: nil, directory: try makeTemporaryDirectory())
+        #expect(!signedOut.isAvailable)
+        #expect(throws: CloudBackup.BackupError.unavailable) { try signedOut.backUp() }
+    }
+
+    @Test func reloadReadsRestoredFiles() throws {
+        let directory = try makeTemporaryDirectory()
+        let store = SettingsStore(directory: directory)
+        let other = SettingsStore(directory: directory)
+        other.settings.aiSearchOn = false
+        #expect(store.settings.aiSearchOn)
+        store.reload()
+        #expect(!store.settings.aiSearchOn)
+        #expect(AppSettings().iCloudBackupOn && AppSettings().aiBriefingsOn)
+    }
+}

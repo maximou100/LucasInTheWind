@@ -36,6 +36,64 @@ protocol BriefingGenerator: Sendable {
     var isAvailable: Bool { get async }
     /// Streams snapshots of the draft; the last one is final.
     func generate(facts: String) -> AsyncThrowingStream<BriefingDraft, any Error>
+    /// Shown in the briefing label when `isAvailable` is false.
+    var unavailableReason: String { get }
+}
+
+extension BriefingGenerator {
+    var unavailableReason: String { OnDeviceAI.status.shortReason }
+}
+
+/// Used when the user turned AI briefings off: always the template.
+struct DisabledBriefingGenerator: BriefingGenerator {
+    var isAvailable: Bool { get async { false } }
+    var unavailableReason: String { "AI briefings are off in Settings" }
+    func generate(facts: String) -> AsyncThrowingStream<BriefingDraft, any Error> {
+        AsyncThrowingStream { $0.finish() }
+    }
+}
+
+/// The on-device model's state, in words (Settings and the briefing label).
+enum OnDeviceAI: Equatable {
+    case ready
+    case notEligible
+    case notEnabled
+    case notReady
+    case unavailable
+
+    static var status: OnDeviceAI {
+        switch SystemLanguageModel.default.availability {
+        case .available: .ready
+        case .unavailable(.deviceNotEligible): .notEligible
+        case .unavailable(.appleIntelligenceNotEnabled): .notEnabled
+        case .unavailable(.modelNotReady): .notReady
+        case .unavailable: .unavailable
+        }
+    }
+
+    var isReady: Bool { self == .ready }
+
+    /// For the Settings status row.
+    var description: String {
+        switch self {
+        case .ready: "Ready"
+        case .notEligible: "Not supported on this iPhone"
+        case .notEnabled: "Apple Intelligence is off"
+        case .notReady: "Model still downloading"
+        case .unavailable: "Unavailable"
+        }
+    }
+
+    /// For the briefing label ("Summary from the forecast data (…)").
+    var shortReason: String {
+        switch self {
+        case .ready: "on-device model unavailable"
+        case .notEligible: "this iPhone doesn't support Apple Intelligence"
+        case .notEnabled: "Apple Intelligence is off"
+        case .notReady: "the on-device model is still downloading"
+        case .unavailable: "on-device model unavailable"
+        }
+    }
 }
 
 /// Apple's on-device model via FoundationModels.
@@ -136,7 +194,7 @@ final class BriefingViewModel {
     func run(for sheet: FactSheet) async {
         let template = BriefingTemplate.sentences(for: sheet, timeZone: timeZone)
         guard await generator.isAvailable else {
-            state = .done(template, .template(reason: "on-device model unavailable"))
+            state = .done(template, .template(reason: generator.unavailableReason))
             return
         }
         state = .writing([])

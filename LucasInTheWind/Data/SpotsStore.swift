@@ -30,8 +30,19 @@ final class SpotsStore {
         let saved = file.load() ?? Saved()
         self.seed = seed
         pins = saved.pins
+        favouriteOrder = Self.unique(saved.favourites)
+    }
+
+    /// Re-reads the file (after a restore from iCloud).
+    func reload() {
+        let saved = file.load() ?? Saved()
+        pins = saved.pins
+        favouriteOrder = Self.unique(saved.favourites)
+    }
+
+    private static func unique(_ ids: [String]) -> [String] {
         var seen = Set<String>()
-        favouriteOrder = saved.favourites.filter { seen.insert($0).inserted }
+        return ids.filter { seen.insert($0).inserted }
     }
 
     /// Reads the 80 seed spots from `Fixtures.bundle/spots-seed.json` (bundled in every mode).
