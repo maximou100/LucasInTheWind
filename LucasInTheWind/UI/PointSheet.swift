@@ -60,6 +60,10 @@ struct PointSheet: View {
                         BriefingCard(briefing: briefing, sheet: briefingSheet)
                             .id("briefing")
                     }
+                    // Open-Meteo's terms ask for the credit next to where its data is shown.
+                    Link("Weather data by Open-Meteo.com (CC BY 4.0)", destination: URL(string: "https://open-meteo.com")!)
+                        .font(.caption)
+                        .accessibilityIdentifier("openMeteoCredit")
                 } else if let errorText {
                     ContentUnavailableView("No forecast here", systemImage: "wind",
                                            description: Text(errorText))

@@ -149,6 +149,18 @@ struct OfflinePlanTests {
         #expect(OfflinePlan.estimate(.bowSummit, includeBasemap: false).basemapBytes == 0)
     }
 
+    /// OpenFreeMap allows at most 3,000 tiles and 50 MB per offline download.
+    @Test func basemapDownloadsStayInsideOpenFreeMapLimits() {
+        for side in [40.0, 80.0] {
+            let region = Region.around(lat: 51.5, lon: -116.2, sideKm: side, id: "r", name: "R")
+            let zooms = OfflinePlan.basemapZooms(for: region.bounds)
+            let tiles = OfflinePlan.tileCount(region.bounds, zooms: zooms)
+            #expect(tiles <= OfflinePlan.openFreeMapTileLimit, "\(side) km: \(tiles) tiles")
+            #expect(OfflinePlan.estimate(region).basemapBytes <= 50_000_000)
+            if side == 40 { #expect(zooms == 8...14) }   // a default region keeps full detail
+        }
+    }
+
     @Test func evictsLeastRecentlyOpenedNonFavouritesFirst() {
         let now = Date()
         func record(_ id: String, bytes: Int64, ageHours: Double, favourite: Bool = false) -> RegionRecord {

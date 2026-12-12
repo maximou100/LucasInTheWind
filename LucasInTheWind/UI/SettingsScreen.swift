@@ -277,30 +277,74 @@ private struct SettingStepper: View {
     }
 }
 
-/// Settings → About the data (04 §Attribution).
+/// Settings → About the data: credits and licences, worded as each source requires (audited 2026-12-12).
 struct AttributionsView: View {
     var body: some View {
         List {
             Section("Weather") {
-                Link("Weather data by Open-Meteo.com (CC BY 4.0)", destination: URL(string: "https://open-meteo.com")!)
-                Text("Model data: Environment and Climate Change Canada (HRDPS, RDPS, GDPS)")
-                Text("ECMWF IFS open data © ECMWF (CC BY 4.0; data interpolated and post-processed)")
+                Link("Weather data by Open-Meteo.com", destination: URL(string: "https://open-meteo.com")!)
+                Link("Licence: CC BY 4.0", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
+                Text("Data Source: Environment and Climate Change Canada (HRDPS, RDPS, GDPS), via Open-Meteo. "
+                     + "Licensed under the ECCC Data Servers End-use Licence. Not endorsed by ECCC.")
+                Text("© \(AttributionsView.year) European Centre for Medium-Range Weather Forecasts (ECMWF). This service is "
+                     + "based on data and products of ECMWF (CC BY 4.0). ECMWF accepts no liability for errors or omissions.")
+                Text("Changes: the model data is interpolated to the terrain and post-processed by Lucas in the Wind.")
             }
             Section("Terrain") {
                 Link("Terrain Tiles: Mapzen / AWS Open Data, sources incl. NRCan CDEM, SRTM",
                      destination: URL(string: "https://github.com/tilezen/joerd/blob/master/docs/attribution.md")!)
+                Text("Contains information licensed under the Open Government Licence – Canada. "
+                     + "SRTM data courtesy of the U.S. Geological Survey.")
             }
             Section("Basemap") {
-                Link("Basemap: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors",
+                Link("© OpenFreeMap · © OpenMapTiles", destination: URL(string: "https://openfreemap.org")!)
+                Link("Map data © OpenStreetMap contributors, available under the Open Database License (ODbL)",
                      destination: URL(string: "https://www.openstreetmap.org/copyright")!)
             }
-            Section("Maths") {
-                Text("Slope-wind maths: Lucas in the Wind (independent implementation)")
+            Section("Spots and maths") {
+                Text("Seed spots: compiled by the developer (names and positions).")
+                Text("Slope-wind maths: Lucas in the Wind (independent implementation).")
+            }
+            Section("Software licences") {
+                DisclosureGroup("MapLibre Native (BSD 2-Clause)") {
+                    Text(AttributionsView.mapLibreLicence)
+                        .font(.footnote)
+                        .textSelection(.enabled)
+                }
+                .accessibilityIdentifier("mapLibreLicence")
             }
         }
         .navigationTitle("About the data")
         .accessibilityIdentifier("attributions")
     }
+
+    static var year: Int { Calendar(identifier: .gregorian).component(.year, from: Date()) }
+
+    /// Verbatim from MapLibre Native's LICENSE.md (its BSD licence asks binaries to reproduce it).
+    static let mapLibreLicence = """
+        BSD 2-Clause License
+
+        Copyright (c) 2021 MapLibre contributors
+        Copyright (c) 2018-2021 MapTiler.com
+        Copyright (c) 2014-2020 Mapbox
+
+        Redistribution and use in source and binary forms, with or without modification, are permitted \
+        provided that the following conditions are met:
+
+        * Redistributions of source code must retain the above copyright notice, this list of conditions \
+        and the following disclaimer.
+        * Redistributions in binary form must reproduce the above copyright notice, this list of conditions \
+        and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+        THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR \
+        IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND \
+        FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS \
+        BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES \
+        (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR \
+        PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, \
+        STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF \
+        THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+        """
 }
 
 /// Version and build from the app bundle; the developer's name.

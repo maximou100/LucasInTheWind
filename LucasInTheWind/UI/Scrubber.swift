@@ -114,6 +114,7 @@ struct LegendChip: View {
                         Text("Faded: outside your kite filter")
                     }
                     Text("Full colour at \(fullScaleText)")
+                    Text("Weather data by Open-Meteo.com (CC BY 4.0)")
                 } else {
                     HStack(spacing: 4) {
                         ForEach(entries.prefix(2), id: \.0) { entry in

@@ -98,6 +98,7 @@ final class AppModel {
         self.environment = environment
         self.sources = sources
         if environment == .live {
+            MapConfiguration.limitTileConnections()
             AppPaths.excludeCachesFromBackup()
             backup = CloudBackup.live(directory: dataDirectory)
             // A fresh install with a backup in iCloud starts from it.

@@ -19,7 +19,12 @@ struct DownloadEstimate: Sendable, Equatable {
 }
 
 enum OfflinePlan {
+    /// The widest basemap zoom range; `basemapZooms(for:)` trims it to OpenFreeMap's per-download limits.
     static let basemapZooms = 8...14
+    /// OpenFreeMap terms (openfreemap.org/tos, checked 2026-12-12): each offline download at most 3,000 tiles
+    /// and 50 MB. The byte cap keeps a margin because the tile size is an estimate.
+    static let openFreeMapTileLimit = 3_000
+    static let openFreeMapByteLimit: Int64 = 45_000_000
     static let hillshadeZooms = 8...12
     /// Measured: fixture terrarium tiles average 37,266 bytes.
     static let terrainTileBytes: Int64 = 37_266
@@ -37,13 +42,26 @@ enum OfflinePlan {
         }.reduce(0, +)
     }
 
+    /// The deepest zoom range (down to z10) whose basemap download stays inside OpenFreeMap's limits.
+    /// Big regions lose zoom 14 (and 13); MapLibre overzooms the coarser tiles.
+    static func basemapZooms(for bounds: BoundingBox) -> ClosedRange<Int> {
+        for maxZoom in stride(from: basemapZooms.upperBound, through: 10, by: -1) {
+            let zooms = basemapZooms.lowerBound...maxZoom
+            let tiles = tileCount(bounds, zooms: zooms)
+            if tiles <= openFreeMapTileLimit, Int64(tiles) * basemapTileBytes + basemapOverheadBytes <= openFreeMapByteLimit {
+                return zooms
+            }
+        }
+        return basemapZooms.lowerBound...10
+    }
+
     static func estimate(_ region: Region, includeBasemap: Bool = true) -> DownloadEstimate {
         let forecast = ModelID.allCases.map { model in
             Double(ForecastStore.estimatedCells(region, model: model) * model.forecastHours) * forecastBytesPerCellHour
         }.reduce(0, +)
         return DownloadEstimate(
             basemapBytes: includeBasemap
-                ? Int64(tileCount(region.bounds, zooms: basemapZooms)) * basemapTileBytes + basemapOverheadBytes : 0,
+                ? Int64(tileCount(region.bounds, zooms: basemapZooms(for: region.bounds))) * basemapTileBytes + basemapOverheadBytes : 0,
             hillshadeBytes: includeBasemap
                 ? Int64(tileCount(region.bounds, zooms: hillshadeZooms)) * terrainTileBytes : 0,
             terrainBytes: Int64(tileCount(region.bounds, zooms: SlopeWindMath.terrainZoom...SlopeWindMath.terrainZoom))
@@ -144,7 +162,7 @@ actor OfflineDownloader {
         var packBytes: Int64 = 0
         if let packs, let basemapStyleURL {
             packBytes += try await packs.download(regionID: region.id, kind: "basemap", styleURL: basemapStyleURL,
-                                                  bounds: region.bounds, zooms: OfflinePlan.basemapZooms)
+                                                  bounds: region.bounds, zooms: OfflinePlan.basemapZooms(for: region.bounds))
             done += 1
             progress(done / steps)
             packBytes += try await packs.download(regionID: region.id, kind: "hillshade", styleURL: try demStyleURL(),

@@ -85,3 +85,13 @@ final class MapLibrePackStore: BasemapPackStore {
         }
     }
 }
+
+extension MapConfiguration {
+    /// OpenFreeMap terms: offline downloads with at most 4 parallel requests. MapLibre's own User-Agent
+    /// already names the app and its bundle id, which the terms also ask for.
+    @MainActor static func limitTileConnections() {
+        let configuration = URLSessionConfiguration.default
+        configuration.httpMaximumConnectionsPerHost = 4
+        MLNNetworkConfiguration.sharedManager.sessionConfiguration = configuration
+    }
+}
