@@ -17,6 +17,7 @@ struct MapScreen: View {
     @Environment(\.openURL) private var openURL
     @State private var pendingPin: CLLocationCoordinate2D?
     @State private var pinName = ""
+    @State private var topBarHeight: CGFloat = 0
 
     private var spotMarkers: [SpotMarker] {
         app.spots.all.map { SpotMarker(id: $0.id, lat: $0.lat, lon: $0.lon, isFavourite: app.spots.isFavourite($0.id)) }
@@ -40,8 +41,12 @@ struct MapScreen: View {
                                      pendingPin = coordinate
                                  },
                                  onCameraChange: { viewModel.cameraCentre = ($0.latitude, $0.longitude) },
+                                 onUserCameraChange: { centre, zoom in
+                                     app.userMovedMap(lat: centre.latitude, lon: centre.longitude, zoom: zoom)
+                                 },
+                                 topInset: topBarHeight,
                                  spots: spotMarkers,
-                                 region: viewModel.region,
+                                 cameraTarget: viewModel.cameraTarget,
                                  arrowsVersion: viewModel.arrowsVersion,
                                  windAt: { viewModel.arrowsOn ? viewModel.displayedWind(lat: $0, lon: $1) : nil },
                                  locateRequest: viewModel.locateRequest)
@@ -58,6 +63,7 @@ struct MapScreen: View {
         .safeAreaInset(edge: .top) {
             TopBar(viewModel: viewModel, showingSpots: $showingSpots, showingRegions: $showingRegions,
                    showingSettings: $showingSettings)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topBarHeight = $0 }
         }
         .safeAreaInset(edge: .bottom) {
             VStack(alignment: .leading, spacing: 8) {
@@ -213,8 +219,7 @@ private struct TopBar: View {
                     }
                 } label: {
                     Image(systemName: "square.3.layers.3d")
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                        .modifier(TopBarIcon())
                 }
                 .accessibilityLabel("Layers")
 
@@ -230,11 +235,22 @@ private struct TopBar: View {
     private func iconButton(_ label: String, _ symbol: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+                .modifier(TopBarIcon())
         }
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
+    }
+}
+
+/// Top-bar icons in the label colour (black in light mode, white in dark), not the accent blue,
+/// which was hard to see on dark glass.
+private struct TopBarIcon: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Color(uiColor: .label))
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
     }
 }
 

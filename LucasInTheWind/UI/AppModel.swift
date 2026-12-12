@@ -137,9 +137,46 @@ final class AppModel {
         show(spot)
     }
 
-    func open(regionID: String) {
+    func open(regionID: String, moveCamera: Bool = true) {
         regions.activate(regionID)
-        map.show(region: regions.active)
+        map.show(region: regions.active, moveCamera: moveCamera)
+    }
+
+    // MARK: Following the map
+
+    /// Below this zoom a 40 km region is too small on screen to be worth fetching.
+    static let autoRegionMinimumZoom = 8.0
+    /// How long the map must rest before the data follows it (a fling or a few quick pans cost nothing).
+    static let autoRegionDelay: Duration = .seconds(1.5)
+    @ObservationIgnored private var followTask: Task<Void, Never>?
+
+    /// The user panned, zoomed or is following their location: once the map rests with its centre
+    /// outside the region on the map, switch to a region that contains the centre.
+    func userMovedMap(lat: Double, lon: Double, zoom: Double) {
+        followTask?.cancel()
+        guard !regions.active.bounds.contains(lat: lat, lon: lon) else { return }
+        followTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.autoRegionDelay)
+            guard !Task.isCancelled else { return }
+            self?.followMap(lat: lat, lon: lon, zoom: zoom)
+        }
+    }
+
+    /// A saved region containing the point if there is one; otherwise (zoomed in, Live data) a new automatic
+    /// region there, replacing the previous automatic one. The camera stays where the user put it.
+    func followMap(lat: Double, lon: Double, zoom: Double) {
+        if let region = regions.region(containingLat: lat, lon: lon) {
+            open(regionID: region.id, moveCamera: false)
+            regions.pruneDisposable()
+            return
+        }
+        // Fixture data covers Bow Summit only; elsewhere a new region would have nothing to show.
+        guard zoom >= Self.autoRegionMinimumZoom, environment == .live else { return }
+        let id = "auto-\(UUID().uuidString.prefix(8).lowercased())"
+        let name = String(format: "Map area %.2f, %.2f", lat, lon)
+        regions.add(Region.around(lat: lat, lon: lon, id: id, name: name), automatic: true)
+        open(regionID: id, moveCamera: false)
+        regions.pruneDisposable()
     }
 
     /// Shows a spot's forecast, switching to (or creating) a region that contains it.

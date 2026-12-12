@@ -360,6 +360,27 @@ final class LucasInTheWindUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["aboutVersion"].label.contains("1.0"))
         attachScreenshot(of: app, named: "Settings: About")
     }
+
+    /// Dark mode top bar (icons in the label colour) and the compass below the bar when the map is rotated.
+    @MainActor
+    func testDarkTopBarAndCompass() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UseFixtures", "YES", "-SkipOnboarding", "YES", "-ResetLocalData", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["settingsButton"].waitForExistence(timeout: 10))
+        app.buttons["settingsButton"].tap()
+        let picker = app.descendants(matching: .any)["themePicker"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        picker.buttons["Dark"].tap()
+        app.buttons["settingsDone"].tap()
+
+        let map = app.descendants(matching: .any)["map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 10))
+        _ = try waitForOverlay(on: map, prefix: "overlay:hrdps:")
+        map.rotate(0.8, withVelocity: 1.0)
+        sleep(1)
+        attachScreenshot(of: app, named: "Dark top bar, rotated map with compass")
+    }
 }
 
 extension XCUIElement {

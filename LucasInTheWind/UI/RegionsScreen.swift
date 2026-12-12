@@ -26,6 +26,7 @@ struct RegionsScreen: View {
                     }
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
+                        Text("Panning the map to a new area adds a temporary region there; rename, favourite or download it to keep it.")
                         Text(storageText)
                         Text("Favourite regions (up to \(RegionsStore.maximumFavourites)) refresh automatically.")
                         if !offline.isAvailable {
@@ -169,6 +170,7 @@ struct RegionsScreen: View {
         let size = record.region.sizeKm
         return "\(Int(size.width.rounded())) × \(Int(size.height.rounded())) km · "
             + RegionEditor.offlineText(record, offline: offline)
+            + (record.isDisposable ? " · temporary" : "")
     }
 }
 

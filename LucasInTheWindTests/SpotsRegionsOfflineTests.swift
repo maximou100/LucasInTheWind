@@ -109,6 +109,27 @@ struct RegionsStoreTests {
         #expect(relaunched.activeID == "kootenay")
     }
 
+    /// Regions made by panning: only the latest one is kept unless the user renamed, favourited or downloaded one.
+    @Test func automaticRegionsAreReplacedUnlessKept() throws {
+        let directory = try makeTemporaryDirectory()
+        let store = RegionsStore(directory: directory)
+        store.add(.around(lat: 51.0, lon: -116.0, id: "auto-a", name: "A"), automatic: true)
+        store.activate("auto-a")
+        store.add(.around(lat: 52.0, lon: -117.0, id: "auto-b", name: "B"), automatic: true)
+        store.activate("auto-b")
+        store.pruneDisposable()
+        #expect(store.records.map(\.id) == ["bow-summit", "auto-b"])   // A replaced, the user's region kept
+
+        store.rename("auto-b", to: "Kept")
+        store.add(.around(lat: 53.0, lon: -118.0, id: "auto-c", name: "C"), automatic: true)
+        store.activate("auto-c")
+        store.pruneDisposable()
+        #expect(store.records.map(\.id) == ["bow-summit", "auto-b", "auto-c"])
+        #expect(store.record("auto-b")?.isDisposable == false)
+        #expect(store.record("auto-c")?.isDisposable == true)
+        #expect(RegionsStore(directory: directory).record("auto-c")?.isAutomatic == true)
+    }
+
     @Test func regionAroundASpotIs40By40Km() {
         let region = Region.around(lat: 51.67, lon: -116.46, id: "x", name: "X")
         let size = region.sizeKm

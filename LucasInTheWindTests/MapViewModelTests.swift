@@ -103,6 +103,23 @@ import Testing
         #expect(viewModel.arrowsVersion == "off")
     }
 
+    /// Opening a region frames it (even the one already shown); an automatic switch leaves the camera alone.
+    @Test func automaticSwitchDoesNotMoveTheCamera() {
+        let sources = DataSources(forecast: FixtureForecastSource(root: ProjectPaths.fixtures),
+                                  terrain: FixtureTerrainSource(root: ProjectPaths.fixtures))
+        let viewModel = MapViewModel(environment: .fixtures, sources: sources)
+        let start = viewModel.cameraTarget
+        let other = Region.around(lat: 51.43, lon: -116.18, id: "louise", name: "Louise")
+        viewModel.show(region: other, moveCamera: false)
+        #expect(viewModel.region.id == "louise")
+        #expect(viewModel.cameraTarget == start)
+        viewModel.show(region: other)
+        #expect(viewModel.cameraTarget.region.id == "louise" && viewModel.cameraTarget != start)
+        let framed = viewModel.cameraTarget
+        viewModel.show(region: other)                                     // re-open: frame again
+        #expect(viewModel.cameraTarget != framed)
+    }
+
     @Test func modeAndKiteFilterChangeTheOverlay() async throws {
         let viewModel = try await loadedViewModel()
         await viewModel.refreshOverlay()

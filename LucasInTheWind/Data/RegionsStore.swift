@@ -22,8 +22,13 @@ struct RegionRecord: Codable, Sendable, Hashable, Identifiable {
     var isFavourite = false
     var download: DownloadRecord?
     var lastOpened: Date
+    /// Created by panning the map, not by the user; replaced by the next one unless the user kept it
+    /// (renamed, favourited or downloaded). Optional so older saved records decode.
+    var isAutomatic: Bool?
 
     var id: String { region.id }
+    /// An automatic region the user hasn't kept in any way.
+    var isDisposable: Bool { isAutomatic == true && !isFavourite && download == nil }
 }
 
 /// The user's regions, persisted to `regions.json` (01 §4).
@@ -74,10 +79,17 @@ final class RegionsStore {
         return records.first { $0.region.bounds.contains(lat: lat, lon: lon) }?.region
     }
 
-    func add(_ region: Region) {
+    func add(_ region: Region, automatic: Bool = false) {
         guard record(region.id) == nil else { return }
-        records.append(RegionRecord(region: region, lastOpened: now()))
+        records.append(RegionRecord(region: region, lastOpened: now(), isAutomatic: automatic ? true : nil))
         save()
+    }
+
+    /// Removes automatic regions the user didn't keep, except the active one.
+    func pruneDisposable() {
+        let before = records.count
+        records.removeAll { $0.isDisposable && $0.id != activeID }
+        if records.count != before { save() }
     }
 
     func activate(_ id: String) {
@@ -103,6 +115,7 @@ final class RegionsStore {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let index = records.firstIndex(where: { $0.id == id }) else { return }
         records[index].region.name = trimmed
+        records[index].isAutomatic = nil   // a named region is one the user keeps
         save()
     }
 

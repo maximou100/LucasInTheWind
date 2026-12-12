@@ -37,6 +37,8 @@ final class MapViewModel {
 
     let environment: AppEnvironment
     private(set) var region: Region
+    /// Where the camera was last asked to go; an automatic region switch leaves it alone.
+    private(set) var cameraTarget: CameraTarget
     let mapConfiguration: MapConfiguration?
     /// Centre of the visible map, for "new region here" and distances.
     var cameraCentre: (lat: Double, lon: Double)?
@@ -126,6 +128,7 @@ final class MapViewModel {
         self.environment = environment
         self.sources = sources
         self.region = region
+        self.cameraTarget = CameraTarget(region: region)
         self.mapConfiguration = MapConfiguration.make(for: environment, region: region)
         self.clock = now ?? { environment.now() }
     }
@@ -136,8 +139,10 @@ final class MapViewModel {
     }
 
     /// Switches the map to another region: drops everything derived from the old one.
-    /// The screen's `.task(id: region.id)` then calls `load()`.
-    func show(region newRegion: Region) {
+    /// The screen's `.task(id: region.id)` then calls `load()`. `moveCamera: false` is for an automatic switch
+    /// while the user pans: the data follows the map, the map doesn't jump.
+    func show(region newRegion: Region, moveCamera: Bool = true) {
+        if moveCamera { cameraTarget = CameraTarget(region: newRegion) }
         guard newRegion.id != region.id else { return }
         region = newRegion
         resetForReload()

@@ -37,6 +37,12 @@ struct MapConfiguration: Equatable {
     }
 }
 
+/// A request to frame a region; a new id moves the camera even to a region framed before.
+struct CameraTarget: Equatable {
+    let region: Region
+    let id = UUID()
+}
+
 /// A spot drawn on the map.
 struct SpotMarker: Equatable, Sendable {
     let id: String
@@ -60,10 +66,15 @@ struct SlopeWindMapView: UIViewRepresentable {
     var onLongPress: (CLLocationCoordinate2D) -> Void = { _ in }
     /// Called with the map centre after the camera stops moving.
     var onCameraChange: (CLLocationCoordinate2D) -> Void = { _ in }
+    /// Called with the centre and zoom when a camera move the user caused (gesture or following the
+    /// location dot) comes to rest. The app's own moves (framing a region) don't call it.
+    var onUserCameraChange: (CLLocationCoordinate2D, Double) -> Void = { _, _ in }
+    /// Height of the floating top bar, so the compass sits below it instead of under it.
+    var topInset: CGFloat = 0
     /// Spots drawn as markers.
     var spots: [SpotMarker] = []
-    /// The region to frame; the camera moves when its id changes.
-    var region: Region? = nil
+    /// The region to frame; the camera moves when the target's id changes.
+    var cameraTarget: CameraTarget? = nil
     /// Changes when the wind arrows must be rebuilt (new overlay or toggle).
     var arrowsVersion: String = ""
     /// Wind at a coordinate for the arrows; `nil` = no arrow there.
@@ -96,8 +107,10 @@ struct SlopeWindMapView: UIViewRepresentable {
         context.coordinator.onTap = onTap
         context.coordinator.onLongPress = onLongPress
         context.coordinator.onCameraChange = onCameraChange
+        context.coordinator.onUserCameraChange = onUserCameraChange
+        context.coordinator.placeCompass(below: topInset)
         context.coordinator.showSelection(selection)
-        context.coordinator.frame(region)
+        context.coordinator.frame(cameraTarget)
         context.coordinator.showSpots(spots)
         context.coordinator.windAt = windAt
         context.coordinator.updateArrows(version: arrowsVersion)
@@ -128,9 +141,11 @@ final class MapCoordinator: NSObject {
     var onTap: (CLLocationCoordinate2D, String?) -> Void = { _, _ in }
     var onLongPress: (CLLocationCoordinate2D) -> Void = { _ in }
     var onCameraChange: (CLLocationCoordinate2D) -> Void = { _ in }
+    var onUserCameraChange: (CLLocationCoordinate2D, Double) -> Void = { _, _ in }
+    private var compassInset: CGFloat?
     private var selectionMarker: MLNPointAnnotation?
     private var spots: [SpotMarker] = []
-    private var framedRegionID: String?
+    private var framedTargetID: UUID?
     var windAt: (Double, Double) -> WindVector? = { _, _ in nil }
     private var arrowsVersion: String?
     private var handledLocateRequest: UUID?
@@ -187,11 +202,19 @@ final class MapCoordinator: NSObject {
         onLongPress(map.convert(recognizer.location(in: map), toCoordinateFrom: map))
     }
 
-    /// Moves the camera to a region the first time its id is seen.
-    func frame(_ region: Region?) {
-        guard let region, region.id != framedRegionID, styleLoaded, let map = mapView else { return }
-        framedRegionID = region.id
-        let b = region.bounds
+    /// Keeps MapLibre's compass (top right, shown when the map is rotated) clear of the top bar.
+    func placeCompass(below inset: CGFloat) {
+        guard inset != compassInset, let map = mapView else { return }
+        compassInset = inset
+        map.compassViewPosition = .topRight
+        map.compassViewMargins = CGPoint(x: 16, y: inset + 8)
+    }
+
+    /// Moves the camera to a region once per camera target.
+    func frame(_ target: CameraTarget?) {
+        guard let target, target.id != framedTargetID, styleLoaded, let map = mapView else { return }
+        framedTargetID = target.id
+        let b = target.region.bounds
         map.setVisibleCoordinateBounds(
             MLNCoordinateBoundsMake(CLLocationCoordinate2D(latitude: b.south, longitude: b.west),
                                     CLLocationCoordinate2D(latitude: b.north, longitude: b.east)),
@@ -385,7 +408,7 @@ final class MapCoordinator: NSObject {
             mapView.setVisibleCoordinateBounds(bounds, edgePadding: UIEdgeInsets(top: 110, left: 12, bottom: 220, right: 12),
                                                animated: false, completionHandler: nil)
             cameraPlaced = true
-            framedRegionID = nil
+            framedTargetID = nil
         }
         styleLoaded = true
         shownHash = nil
@@ -402,8 +425,13 @@ extension MapCoordinator: @preconcurrency MLNMapViewDelegate {
         styleDidLoad(style, in: mapView)
     }
 
-    func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
+    func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
         onCameraChange(mapView.centerCoordinate)
+        let gestures: MLNCameraChangeReason = [.gesturePan, .gesturePinch, .gestureRotate, .gestureZoomIn,
+                                               .gestureZoomOut, .gestureOneFingerZoom, .gestureTilt]
+        if !reason.intersection(gestures).isEmpty || mapView.userTrackingMode != .none {
+            onUserCameraChange(mapView.centerCoordinate, mapView.zoomLevel)
+        }
         // The grid is in screen space, so arrows follow the camera.
         rebuildArrows()
     }
