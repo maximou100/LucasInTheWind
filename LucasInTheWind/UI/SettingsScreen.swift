@@ -189,6 +189,8 @@ struct SettingsScreen: View {
                 #endif
 
                 Section {
+                    NavigationLink("How the calculations work") { HowItWorksView() }
+                        .accessibilityIdentifier("howItWorks")
                     NavigationLink("About the data") { AttributionsView() }
                         .accessibilityIdentifier("aboutTheData")
                     Button("Show the welcome screen again") { store.settings.onboardingAcknowledged = false }

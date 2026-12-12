@@ -364,6 +364,13 @@ final class LucasInTheWindUITests: XCTestCase {
         XCTAssertTrue(developer.label.contains("Max Leclercq"), developer.label)
         XCTAssertTrue(app.descendants(matching: .any)["aboutVersion"].label.contains("1.0"))
         attachScreenshot(of: app, named: "Settings: About")
+        let howItWorks = app.buttons["howItWorks"]
+        // Clear of the navigation bar, not just "hittable" under it.
+        let barBottom = app.navigationBars["Settings"].frame.maxY
+        for _ in 0..<6 where !howItWorks.isHittable || howItWorks.frame.minY < barBottom { app.swipeDown() }
+        howItWorks.tap()
+        XCTAssertTrue(app.navigationBars["How It Works"].waitForExistence(timeout: 5))
+        attachScreenshot(of: app, named: "How it works")
     }
 
     /// Dark mode top bar (icons in the label colour) and the compass below the bar when the map is rotated.
